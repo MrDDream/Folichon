@@ -3,6 +3,7 @@
 
 import { t } from './i18n.js';
 import { setupControls } from './controls.js';
+import { analyzePixels, suggestThemes } from './palette.js';
 
 const body = document.body;
 const BASE = body.dataset.base;
@@ -33,6 +34,7 @@ const platforms = (label, o = {}) => ({ kind: 'platforms', label, ...o });
 const repoImport = (label, o = {}) => ({ kind: 'repoImport', label, ...o });
 const techList = (label, o = {}) => ({ kind: 'techs', label, ...o });
 const repoImages = (label, o = {}) => ({ kind: 'repoImages', label, ...o });
+const palettes = (label, o = {}) => ({ kind: 'palettes', label, ...o });
 
 // Thèmes de la page publique (même liste que siteThemes dans src/helpers.js).
 // Les vignettes de l'admin sont dessinées en CSS (.tp-<id> dans admin.css).
@@ -241,6 +243,12 @@ const SECTIONS = [
                 ],
                 ['images', repoImages('Images du dépôt')]
               ])
+            ],
+            [
+              'theme',
+              palettes('Couleurs proposées', {
+                help: 'D’après les images et le logo du projet, sans reprendre les couleurs des projets voisins. Les textes restent lisibles sur chaque fond.'
+              })
             ],
             ['theme', theme]
           ]),
@@ -780,6 +788,8 @@ function renderNode(sch, parent, key, path) {
       return renderTechs(sch, parent, key);
     case 'repoImages':
       return renderRepoImages(sch, parent, key, path);
+    case 'palettes':
+      return renderPalettes(sch, parent, key, path);
     default:
       return el('p', {}, t('Champ inconnu : {kind}', { kind: sch.kind }));
   }
@@ -1364,6 +1374,138 @@ function renderRepoImages(sch, parent, key, path) {
   }
   draw();
   return field;
+}
+
+// Pixels d'une image, réduite : assez pour en tirer les couleurs. null si elle est illisible
+// (absente, ou hébergée sur un site qui n'autorise pas la lecture de ses images).
+async function analyzeImage(src) {
+  try {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = src;
+    await img.decode();
+    // Une image SVG sans dimensions peut annoncer 0 × 0.
+    const scale = Math.min(1, 160 / Math.max(img.naturalWidth, img.naturalHeight, 1));
+    const width = Math.max(1, Math.round((img.naturalWidth || 160) * scale));
+    const height = Math.max(1, Math.round((img.naturalHeight || 160) * scale));
+    const canvas = el('canvas', { width, height });
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, width, height);
+    return analyzePixels(ctx.getImageData(0, 0, width, height).data, width, height);
+  } catch {
+    return null;
+  }
+}
+
+// Propositions déjà calculées pour chaque projet. « key » décrit ce dont elles dépendent :
+// si une image ou la couleur d'un voisin change, elles ne sont plus affichées.
+const paletteCache = new WeakMap();
+
+function renderPalettes(sch, project, key, path) {
+  const index = Number(/^projects\[(\d+)\]/.exec(path)?.[1]);
+  const box = el('div', { class: 'palette-grid' });
+  const note = el('small', { class: 'help', role: 'status', hidden: true });
+
+  // Entrées du calcul, relues à chaque fois : les autres champs ont pu changer entre-temps.
+  function inputs() {
+    const bgOf = (p) => p?.theme?.bg || '#FFFFFF';
+    const all = content.projects;
+    const type = project.media?.type || 'phones';
+    const images = (Array.isArray(project.media?.images) ? project.media.images : []).filter(Boolean);
+    return {
+      type,
+      images: images.slice(0, type === 'phones' ? 2 : 1),
+      logo: project.logo || '',
+      neighbours: [all[index - 1], all[index + 1]].filter(Boolean).map(bgOf),
+      others: all.filter((p) => p !== project).map(bgOf)
+    };
+  }
+
+  const button = el(
+    'button',
+    {
+      type: 'button',
+      class: 'btn btn-small',
+      onclick: async () => {
+        button.disabled = true;
+        const from = inputs();
+        const [logo, ...images] = await Promise.all(
+          [from.logo, ...from.images].map((src) => (src ? analyzeImage(src) : null))
+        );
+        const readable = images.filter(Boolean);
+        paletteCache.set(project, {
+          key: JSON.stringify(from),
+          image: from.images[0] || '',
+          unread: images.length - readable.length,
+          themes: suggestThemes({ ...from, images: readable, logo })
+        });
+        button.disabled = false;
+        draw();
+      }
+    },
+    t('Proposer des couleurs')
+  );
+
+  function apply(suggestion) {
+    const before = project[key];
+    project[key] = { ...before, ...suggestion };
+    markDirty();
+    render();
+    toast(t('Couleurs appliquées'), {
+      label: t('Annuler'),
+      run: () => {
+        project[key] = before;
+        markDirty();
+        render();
+      }
+    });
+  }
+
+  function draw() {
+    const found = paletteCache.get(project);
+    if (!found || found.key !== JSON.stringify(inputs())) return;
+    note.hidden = Boolean(found.image) && !found.unread;
+    note.textContent = t(
+      found.image
+        ? 'Une image n’a pas pu être lue : envoie-la sur le site pour que ses couleurs soient prises en compte.'
+        : 'Ce projet n’a pas encore d’image : ajoute-la d’abord pour des couleurs assorties.'
+    );
+    box.replaceChildren(
+      ...found.themes.map(({ label, theme: c }) =>
+        el(
+          'button',
+          {
+            type: 'button',
+            class: 'palette',
+            'aria-pressed': String(Object.keys(c).every((k) => project[key]?.[k] === c[k])),
+            'aria-label': `${t(label)} ${c.bg}`,
+            style: `background: ${c.bg}; color: ${c.ink}`,
+            onclick: () => apply(c)
+          },
+          found.image
+            ? el('img', { src: found.image, alt: '', class: project.media?.type === 'wide' ? 'is-wide' : null })
+            : null,
+          el('span', { class: 'palette-name' }, t(label)),
+          el('span', { class: 'palette-text', style: `color: ${c.text}` }, c.bg),
+          el(
+            'span',
+            { class: 'palette-dots' },
+            [c.accent, c.slogan, c.surface].map((v) => el('span', { style: `background: ${v}` }))
+          )
+        )
+      )
+    );
+  }
+  draw();
+  return el(
+    'fieldset',
+    { class: 'palette-field' },
+    el('legend', {}, t(sch.label)),
+    sch.help ? el('small', { class: 'help' }, t(sch.help)) : null,
+    button,
+    note,
+    box
+  );
 }
 
 function renderImage(sch, parent, key) {

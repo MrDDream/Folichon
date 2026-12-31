@@ -325,6 +325,21 @@ const EN = {
   'Lien ↗': 'Link ↗',
   'Pied de page': 'Footer',
   Gauche: 'Left',
+  'Couleurs proposées': 'Suggested colours',
+  'D’après les images et le logo du projet, sans reprendre les couleurs des projets voisins. Les textes restent lisibles sur chaque fond.':
+    'Based on the project’s images and logo, without repeating the colours of the neighbouring projects. Text stays readable on every background.',
+  'Proposer des couleurs': 'Suggest colours',
+  'Couleurs appliquées': 'Colours applied',
+  'Une image n’a pas pu être lue : envoie-la sur le site pour que ses couleurs soient prises en compte.':
+    'An image could not be read: upload it to the site so its colours are taken into account.',
+  'Ce projet n’a pas encore d’image : ajoute-la d’abord pour des couleurs assorties.':
+    'This project has no image yet: add it first to get matching colours.',
+  'Fond de l’image': 'Image background',
+  'Teinte de l’image': 'Image hue',
+  'Autre teinte': 'Another hue',
+  Clair: 'Light',
+  Soutenu: 'Medium',
+  Sombre: 'Dark',
   Droite: 'Right',
   'Afficher « Powered by Folichon »': 'Show “Powered by Folichon”'
 };

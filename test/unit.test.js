@@ -9,6 +9,14 @@ import { createImageSizer } from '../src/images.js';
 import { createStore } from '../src/store.js';
 import { isNewer, releaseUrl } from '../src/version.js';
 import {
+  MIN_NEIGHBOUR_DISTANCE,
+  analyzePixels,
+  contrast,
+  distance,
+  suggestThemes,
+  themeFor
+} from '../public/js/palette.js';
+import {
   guessPlatforms,
   guessStack,
   isPrivateAddress,
@@ -415,4 +423,60 @@ test('SVG : reconnu puis converti en PNG, sans charger les images qu’il appell
   const png = svgToPng(svg, 64);
   assert.deepEqual([...png.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
   assert.throws(() => svgToPng(Buffer.from('<svg')), RepoError);
+});
+
+// Image unie, avec un carré d'une autre couleur au centre (RGBA).
+function picture(edge, center, size = 60, alpha = 255) {
+  const data = new Uint8ClampedArray(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const inside = Math.abs(x - size / 2) < size / 4 && Math.abs(y - size / 2) < size / 4;
+      data.set(inside ? [...center, 255] : [...edge, alpha], (y * size + x) * 4);
+    }
+  }
+  return analyzePixels(data, size, size);
+}
+
+const assertReadable = (c) => {
+  assert.ok(contrast(c.ink, c.bg) >= 4.5, `titre sur ${c.bg}`);
+  assert.ok(contrast(c.text, c.bg) >= 4.5, `texte sur ${c.bg}`);
+  assert.ok(contrast(c.slogan, c.bg) >= 4.5, `accroche sur ${c.bg}`);
+  assert.ok(contrast(c.accent, c.bg) >= 3, `accent sur ${c.bg}`);
+  assert.ok(contrast(c.onAccent, c.accent) >= 4.5, `texte sur l'accent, fond ${c.bg}`);
+  assert.ok(contrast(c.ink, c.surface) >= 4.5, `pastilles sur ${c.bg}`);
+};
+
+test('couleurs proposées : textes lisibles sur n’importe quel fond', () => {
+  for (let i = 0; i <= 0xffffff; i += 0x0a1b3f)
+    assertReadable(themeFor(`#${i.toString(16).padStart(6, '0')}`, i % 360));
+  for (const bg of ['#000000', '#FFFFFF', '#777777', '#D8D8CE', '#2B2E3D']) assertReadable(themeFor(bg));
+});
+
+test('couleurs proposées : une grande image claire garde un fond de la même clarté', () => {
+  const beige = picture([216, 216, 206], [240, 100, 60]);
+  assert.equal(beige.edge, '#D8D8CE');
+  const found = suggestThemes({ images: [beige], type: 'wide', neighbours: ['#FFFFFF'] });
+  assert.equal(found[0].theme.bg, '#D8D8CE');
+  assert.ok(found.length >= 4);
+  for (const { theme } of found) assert.ok(contrast(theme.bg, beige.edge) < 1.15, theme.bg);
+});
+
+test('couleurs proposées : jamais celles des projets voisins', () => {
+  const beige = picture([216, 216, 206], [240, 100, 60]);
+  for (const type of ['wide', 'phones', 'browser']) {
+    const input = { images: [beige], type };
+    for (const { theme } of suggestThemes(input)) {
+      const neighbours = [theme.bg, '#FFFFFF'];
+      const found = suggestThemes({ ...input, neighbours });
+      assert.ok(found.length >= 3, `${type} ${theme.bg}`);
+      for (const s of found) {
+        for (const n of neighbours) assert.ok(distance(s.theme.bg, n) >= MIN_NEIGHBOUR_DISTANCE);
+      }
+    }
+  }
+});
+
+test('couleurs proposées : image détourée ou projet sans image', () => {
+  assert.equal(picture([0, 0, 0], [20, 90, 220], 60, 0).edge, null);
+  assert.ok(suggestThemes({}).length >= 4);
 });

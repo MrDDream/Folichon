@@ -209,10 +209,10 @@ main.wrap { display: flex; flex-direction: column; gap: 16px; padding-top: 16px;
 /* Même place que les autres visuels (moitié du bloc), pour des blocs de taille comparable */
 .media-wide { flex: 1 1 380px; align-self: center; overflow: hidden; }
 /* Fondu sur les quatre bords pour que l'image se mêle au fond du bloc, sans arête visible */
-.media-wide img { width: 112%; max-width: none; margin-left: -6%; height: auto;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 90%, transparent 100%), linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%);
+.media-wide img { width: 100%; height: auto;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 90%, transparent 100%), linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 90%, transparent 100%), linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 90%, transparent 100%), linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
   mask-composite: intersect; }
 
 /* Mini projets */
