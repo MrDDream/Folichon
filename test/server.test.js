@@ -458,6 +458,56 @@ test("image d'aperçu des partages : une carte PNG 1200 × 630 d'après le haut 
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
 });
 
+test('projet masqué, aperçu, descriptions d’images et historique', async () => {
+  const ajax = { cookie, 'X-Requested-With': 'folichon-admin', 'Content-Type': 'application/json' };
+  const read = async () => (await fetch(`${BASE + ADMIN}/api/content`, { headers: { cookie } })).json();
+  const send = (method, url, content) =>
+    fetch(`${BASE + ADMIN}${url}`, { method, headers: ajax, body: JSON.stringify(content) });
+  const before = await read();
+  const content = structuredClone(before);
+  content.projects[0].name = 'Projet Secret';
+  content.projects[0].hidden = true;
+  const [shot] = content.projects[1].media.images;
+  content.projects[1].media.alts = { [shot]: 'Tableau de bord "en direct"' };
+
+  // L'aperçu montre les projets masqués, sans rien enregistrer.
+  const preview = await send('POST', '/api/preview', { ...content, projects: [null, ...content.projects] });
+  assert.equal(preview.status, 200);
+  assert.match(await preview.text(), /data-draft[\s\S]*Projet Secret/);
+  assert.equal((await fetch(`${BASE + ADMIN}/api/preview`, { method: 'POST', body: '{}' })).status, 401);
+  assert.equal((await read()).projects[0].name, before.projects[0].name);
+
+  assert.equal((await send('PUT', '/api/content', content)).status, 200);
+  const html = await (await fetch(BASE)).text();
+  assert.doesNotMatch(html, /Projet Secret|projet-secret|data-draft/);
+  assert.match(html, /alt="Tableau de bord &#34;en direct&#34;"/);
+
+  // La version remplacée est la plus récente de l'historique, et se relit telle quelle.
+  const { versions } = await (await fetch(`${BASE + ADMIN}/api/history`, { headers: { cookie } })).json();
+  assert.ok(versions.length >= 1 && versions.length <= 20);
+  const old = await fetch(`${BASE + ADMIN}/api/history/${versions[0].id}`, { headers: { cookie } });
+  assert.deepEqual((await old.json()).content, before);
+  for (const id of ['inconnue', '..%2F..%2Ftotp', '1234567890123-0000000000000000']) {
+    assert.equal((await fetch(`${BASE + ADMIN}/api/history/${id}`, { headers: { cookie } })).status, 404, id);
+  }
+  assert.equal((await fetch(`${BASE + ADMIN}/api/history`)).status, 401);
+});
+
+test('moteurs de recherche : plan du site, robots.txt et données structurées', async () => {
+  const robots = await (await fetch(`${BASE}/robots.txt`)).text();
+  assert.match(robots, /Sitemap: http:\/\/127\.0\.0\.1:3999\/sitemap\.xml/);
+  assert.ok(!robots.includes(ADMIN));
+  const map = await fetch(`${BASE}/sitemap.xml`);
+  assert.match(map.headers.get('content-type'), /application\/xml/);
+  assert.match(await map.text(), /<loc>http:\/\/127\.0\.0\.1:3999\/<\/loc><lastmod>\d{4}-/);
+  const html = await (await fetch(BASE)).text();
+  const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(data.mainEntity.name, 'Ada Test');
+  assert.ok(data.hasPart.length >= 1);
+  assert.ok(!JSON.stringify(data).includes('ada@example.com'));
+  assert.ok(data.hasPart.every((p) => p.name !== 'Projet Secret'));
+});
+
 test('la déconnexion révoque la session côté serveur', async () => {
   const before = await fetch(`${BASE + ADMIN}/api/content`, { headers: { cookie } });
   assert.equal(before.status, 200);

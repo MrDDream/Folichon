@@ -32,6 +32,7 @@
 <meta property="og:image:height" content="<%= shareCard.height %>">
 <meta property="og:image:alt" content="<%= p.name || title %>">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json"><%- jsonLd %></script>
 <link rel="preload" href="/assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v=<%= assetVersion %>">
@@ -142,6 +143,7 @@
       const t = pr.theme || {};
       const m = pr.media || {};
       const imgs = h.list(m.images).map(h.safeUrl).filter(Boolean);
+      const alt = (src, fallback) => h.imageAlt(m, src, fallback);
       const left = pr.imageSide === 'left';
       const style = [
         `--bg:${h.color(t.bg, '#FFFFFF')}`, `--ink:${h.color(t.ink, '#15131F')}`, `--text:${h.color(t.text, '#4A4659')}`,
@@ -149,7 +151,7 @@
         `--on-accent:${h.color(t.onAccent, '#FFFFFF')}`, `--surface:${h.color(t.surface, '#FFFFFF')}`
       ].join(';');
     %>
-    <article id="<%= projectIds[pi] %>" data-slug="<%= projectIds[pi].replace(/^projet-/, '') %>" class="project<%= left ? ' media-left' : '' %>" style="<%= style %>">
+    <article id="<%= projectIds[pi] %>" data-slug="<%= projectIds[pi].replace(/^projet-/, '') %>" class="project<%= left ? ' media-left' : '' %>"<% if (pr.hidden === true) { %> data-draft<% } %> style="<%= style %>">
       <div class="project-text">
         <% const plats = h.projectPlatforms(pr.platforms); if (plats.length) { %>
         <ul class="platforms" aria-label="<%= L.platforms %>"><% plats.forEach(p => { %><li class="platform"><img src="<%= p.icon %>" width="16" height="16" alt="" loading="lazy" decoding="async"><%= p.name %></li><% }) %></ul>
@@ -174,14 +176,14 @@
         <div class="project-media media-browser">
           <div class="browser">
             <div class="browser-bar"><span class="dots"><span></span><span></span><span></span></span><% if (m.browserUrl) { %><span class="browser-url mono"><%= m.browserUrl %></span><% } %></div>
-            <img src="<%= imgs[0] %>"<%- dims(imgs[0]) %> alt="<%= h.fill(L.screenshot, { name: pr.name }) %>" loading="lazy" decoding="async">
+            <img src="<%= imgs[0] %>"<%- dims(imgs[0]) %> alt="<%= alt(imgs[0], h.fill(L.screenshot, { name: pr.name })) %>" loading="lazy" decoding="async">
           </div>
         </div>
         <% } else if (m.type === 'wide') { %>
-        <div class="project-media media-wide"><img src="<%= imgs[0] %>"<%- dims(imgs[0]) %> alt="<%= h.fill(L.screenshots, { name: pr.name }) %>" loading="lazy" decoding="async"></div>
+        <div class="project-media media-wide"><img src="<%= imgs[0] %>"<%- dims(imgs[0]) %> alt="<%= alt(imgs[0], h.fill(L.screenshots, { name: pr.name })) %>" loading="lazy" decoding="async"></div>
         <% } else { %>
         <div class="project-media media-phones<%= m.framed ? ' is-framed' : '' %>">
-          <% imgs.slice(0, 2).forEach((src, i) => { %><img src="<%= src %>"<%- dims(src) %> alt="<%= h.fill(L.screen, { name: pr.name, n: i + 1 }) %>" loading="lazy" decoding="async"><% }) %>
+          <% imgs.slice(0, 2).forEach((src, i) => { %><img src="<%= src %>"<%- dims(src) %> alt="<%= alt(src, h.fill(L.screen, { name: pr.name, n: i + 1 })) %>" loading="lazy" decoding="async"><% }) %>
         </div>
         <% } %>
       <% } %>
@@ -195,7 +197,7 @@
         const style = `--bg:${h.color(mp.bg, '#FFFFFF')};--ink:${h.color(mp.ink, '#15131F')};--text:${h.color(mp.text, '#4A4659')};--icon:${h.color(mp.iconColor, accent)}`;
         const url = h.safeUrl(mp.url);
       %>
-      <<%= url ? 'a' : 'div' %> class="mini"<% if (url) { %> href="<%= url %>" target="_blank" rel="noopener"<% } %> style="<%= style %>">
+      <<%= url ? 'a' : 'div' %> class="mini"<% if (mp.hidden === true) { %> data-draft<% } %><% if (url) { %> href="<%= url %>" target="_blank" rel="noopener"<% } %> style="<%= style %>">
         <span class="mini-icon"><%- h.icon(mp.icon) %></span>
         <span class="mini-name display"><%= mp.name %><%= url ? ' ↗' : '' %></span>
         <span class="mini-desc"><%= mp.description %></span>
@@ -296,6 +298,13 @@
     <button type="button" data-share="copy" data-copied="<%= L.linkCopied %>" data-prompt="<%= L.copyPrompt %>" style="--c:var(--accent)"><span class="share-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><span class="copy-label"><%= L.copyLink %></span></button>
   </div>
   </div>
+</dialog>
+<%# Capture agrandie : remplie par site.js au clic sur une image de projet. %>
+<dialog class="lightbox" aria-label="<%= L.imageViewer %>" data-enlarge="<%= L.enlarge %>">
+  <img alt="">
+  <button type="button" class="share-close" aria-label="<%= L.close %>">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
 </dialog>
 <div class="fab-stack">
   <%# Masqué sans JavaScript : site.js l'affiche et gère le partage. %>

@@ -1,9 +1,11 @@
 // Éditeur de contenu : un formulaire généré à partir d'un schéma qui décrit
 // chaque champ de content.json. Aucune dépendance.
 
-import { t } from './i18n.js';
+import { currentLang, t } from './i18n.js';
 import { setupControls } from './controls.js';
-import { analyzePixels, suggestThemes } from './palette.js';
+import { lighten } from './images.js';
+import { analyzePixels, contrast, isColor, leavesHalo, suggestMiniThemes, suggestThemes } from './palette.js';
+import { setupPreview } from './preview.js';
 
 const body = document.body;
 const BASE = body.dataset.base;
@@ -71,8 +73,28 @@ const theme = group(
     ['onAccent', color('Texte sur l’accent')],
     ['surface', color('Bouton secondaire / pastilles')]
   ],
-  { grid: true }
+  {
+    grid: true,
+    contrast: [
+      ['ink', 'bg', 'Titres', 'Fond'],
+      ['text', 'bg', 'Texte', 'Fond'],
+      ['slogan', 'bg', 'Accroche', 'Fond'],
+      ['onAccent', 'accent', 'Texte sur l’accent', 'Accent'],
+      ['ink', 'surface', 'Titres', 'Pastilles']
+    ],
+    colourDefaults: {
+      bg: '#FFFFFF',
+      ink: '#15131F',
+      text: '#4A4659',
+      slogan: '#15131F',
+      onAccent: '#FFFFFF',
+      surface: '#FFFFFF'
+    }
+  }
 );
+
+const hiddenField = ['hidden', bool('Masqué (brouillon) : gardé ici, absent de la page publique')];
+const draftTitle = (it) => (it.hidden ? t('{name} · masqué', { name: it.name || '' }) : it.name);
 
 const SECTIONS = [
   {
@@ -107,7 +129,7 @@ const SECTIONS = [
           ['name', text('Prénom et nom')],
           ['headline', text('Accroche', { help: 'Entoure des mots d’astérisques pour les colorer : *apps Android*' })],
           ['intro', area('Texte de présentation')],
-          ['photo', image('Photo', { accept: 'image/*' })],
+          ['photo', image('Photo', { accept: 'image/*', format: 'image/jpeg' })],
           ['primaryButton', text('Bouton principal')],
           ['cvLabel', text('Texte du bouton CV')],
           [
@@ -153,7 +175,7 @@ const SECTIONS = [
               ['bg', color('Fond', { help: 'Vide = couleur d’accent' })],
               ['text', color('Texte')]
             ],
-            { grid: true }
+            { grid: true, contrast: [['text', 'bg', 'Texte', 'Fond']], colourDefaults: { text: '#FFFFFF' } }
           ),
           {
             title: (it) => `${it.value} ${it.label}`,
@@ -192,6 +214,7 @@ const SECTIONS = [
         list(
           'Grands projets (un par ligne)',
           group('', [
+            hiddenField,
             ['name', text('Nom')],
             [
               'logo',
@@ -235,7 +258,7 @@ const SECTIONS = [
                 ['browserUrl', text('Adresse affichée dans la fenêtre')],
                 [
                   'images',
-                  list('Images', image(''), {
+                  list('Images', image('', { describe: true }), {
                     addLabel: 'une image',
                     add: () => '',
                     title: (it, i) => t('Image {n}', { n: i + 1 })
@@ -252,7 +275,7 @@ const SECTIONS = [
             ],
             ['theme', theme]
           ]),
-          { title: (it) => it.name, addLabel: 'un projet', add: () => newProject() }
+          { title: draftTitle, addLabel: 'un projet', add: () => newProject() }
         )
       ]
     ]
@@ -273,15 +296,29 @@ const SECTIONS = [
               ['stack', text('Technologies')],
               ['url', text('Lien')],
               ['icon', select('Icône', ICONS)],
+              hiddenField,
+              [
+                'colours',
+                palettes('Couleurs proposées', {
+                  help: 'Sans reprendre les couleurs des mini projets voisins. Les textes restent lisibles sur chaque fond.'
+                })
+              ],
               ['bg', color('Fond')],
               ['ink', color('Titre')],
               ['text', color('Texte')],
               ['iconColor', color('Icône')]
             ],
-            { grid: true }
+            {
+              grid: true,
+              contrast: [
+                ['ink', 'bg', 'Titre', 'Fond'],
+                ['text', 'bg', 'Texte', 'Fond']
+              ],
+              colourDefaults: { bg: '#FFFFFF', ink: '#15131F', text: '#4A4659' }
+            }
           ),
           {
-            title: (it) => it.name,
+            title: draftTitle,
             addLabel: 'un mini projet',
             add: () => ({
               name: t('Nouveau'),
@@ -365,7 +402,11 @@ const SECTIONS = [
               ['text', color('Texte des pastilles')],
               ['items', lines('Compétences (une par ligne)')]
             ],
-            { grid: true }
+            {
+              grid: true,
+              contrast: [['text', 'bg', 'Texte des pastilles', 'Fond des pastilles']],
+              colourDefaults: { bg: '#C9BCFF', text: '#15131F' }
+            }
           ),
           {
             title: (it) => it.group,
@@ -501,6 +542,17 @@ const SECTIONS = [
   }
 ];
 
+// Couleurs d'un nouveau projet, tant qu'aucune n'a été choisie.
+const DEFAULT_THEME = {
+  bg: '#FFFFFF',
+  ink: '#15131F',
+  text: '#4A4659',
+  slogan: '#15131F',
+  accent: '#4F3BF5',
+  onAccent: '#FFFFFF',
+  surface: '#F1F0F5'
+};
+
 function newProject() {
   return {
     name: t('Nouveau projet'),
@@ -514,20 +566,47 @@ function newProject() {
     siteUrl: '',
     imageSide: 'right',
     media: { type: 'phones', framed: true, browserUrl: '', images: [] },
-    theme: {
-      bg: '#FFFFFF',
-      ink: '#15131F',
-      text: '#4A4659',
-      slogan: '#15131F',
-      accent: '#4F3BF5',
-      onAccent: '#FFFFFF',
-      surface: '#F1F0F5'
-    }
+    theme: { ...DEFAULT_THEME }
   };
 }
 
 // Liste comptée dans le menu, pour les sections qui en ont une.
 const SECTION_COUNTS = { projets: 'projects', mini: 'miniProjects', parcours: 'timeline', competences: 'skills' };
+
+// ---------- Aperçu en direct ----------
+// Bloc de la page publique qui correspond à chaque section de l'éditeur.
+const PREVIEW_TARGETS = {
+  haut: '#accueil',
+  projets: '.project',
+  mini: '.mini',
+  parcours: '#parcours .timeline > li',
+  competences: '#competences',
+  contact: '#contact'
+};
+let editing = -1; // position, dans sa liste, de l'élément en cours de modification
+const preview = setupPreview({
+  button: document.getElementById('preview-toggle'),
+  panel: document.getElementById('preview'),
+  target: () => ({ selector: PREVIEW_TARGETS[current], index: Math.max(0, editing) }),
+  load: async () => {
+    const res = await fetch(`${BASE}/api/preview`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'folichon-admin', 'Content-Type': 'application/json' },
+      body: JSON.stringify(content)
+    });
+    if (!res.ok) throw new Error(t('Aperçu impossible (erreur {status})', { status: res.status }));
+    return res.text();
+  }
+});
+for (const type of ['focusin', 'click']) {
+  $editor.addEventListener(type, (e) => {
+    const item = e.target.closest('[data-index]');
+    if (!item) return;
+    editing = Number(item.dataset.index);
+    preview.follow();
+  });
+}
 
 // ---------- État ----------
 let content = null;
@@ -551,6 +630,8 @@ function markDirty() {
   $save.disabled = false;
   document.title = `• ${pageTitle()}`;
   setStatus('Modifications non enregistrées', 'warn');
+  scheduleChecks();
+  preview.changed();
 }
 
 function markClean() {
@@ -670,11 +751,14 @@ function showSection(id) {
   history.replaceState(null, '', `#s-${id}`);
   for (const panel of $editor.children) panel.hidden = panel.dataset.section !== id;
   renderNav();
+  editing = -1;
+  preview.follow();
   window.scrollTo({ top: 0 });
 }
 
 function render() {
   uid = 0;
+  checks.clear();
   const scroll = window.scrollY;
   $editor.replaceChildren(
     ...SECTIONS.map((s, i) => {
@@ -695,6 +779,7 @@ function render() {
   );
   renderNav();
   window.scrollTo(0, scroll);
+  runChecks();
 }
 
 function renderNode(sch, parent, key, path) {
@@ -706,6 +791,7 @@ function renderNode(sch, parent, key, path) {
       const inner = sch.fields.map(([k, s]) => renderNode(s, obj, k, `${path}.${k}`));
       const box = el('div', { class: sch.grid ? 'grid' : 'stack' }, inner);
       if (sch.help) box.prepend(el('small', { class: 'help' }, t(sch.help)));
+      if (sch.contrast) box.append(renderContrast(sch, obj));
       return sch.label ? el('fieldset', {}, el('legend', {}, t(sch.label)), box) : box;
     }
     case 'list':
@@ -789,7 +875,7 @@ function renderNode(sch, parent, key, path) {
     case 'repoImages':
       return renderRepoImages(sch, parent, key, path);
     case 'palettes':
-      return renderPalettes(sch, parent, key, path);
+      return renderPalettes(sch, parent);
     default:
       return el('p', {}, t('Champ inconnu : {kind}', { kind: sch.kind }));
   }
@@ -1055,8 +1141,33 @@ async function uploadRepoImage(src) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url: src })
   });
-  pickedImages.set(src, url);
-  return url;
+  const light = await lightenUpload(url);
+  pickedImages.set(src, light);
+  return light;
+}
+
+async function sendFile(file, kind) {
+  const fd = new FormData();
+  fd.append('file', file);
+  return (await api(`/upload?kind=${kind}`, { method: 'POST', body: fd })).url;
+}
+
+// Version allégée d'une image déjà dans /uploads : sa nouvelle adresse, ou la même s'il n'y a
+// rien à gagner. L'ancien fichier est supprimé par le serveur quand plus rien ne l'utilise.
+async function lightenUpload(url, format, onGain) {
+  if (!/^\/uploads\/[^?#]+\.(png|jpe?g|webp)$/i.test(url)) return url;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return url;
+    const file = await res.blob();
+    const light = await lighten(file, format);
+    if (light === file) return url;
+    const lighter = await sendFile(light, 'image');
+    onGain?.(file.size - light.size);
+    return lighter;
+  } catch {
+    return url; // l'image d'origine reste en place
+  }
 }
 
 // Champ « lien du dépôt » au-dessus de la liste des projets : ajoute un projet pré-rempli.
@@ -1347,6 +1458,7 @@ function renderRepoImages(sch, parent, key, path) {
                   }
                   markDirty();
                   render();
+                  if (!single) autoColours(project);
                   setStatus(
                     single ? 'Logo choisi — pense à enregistrer' : 'Image ajoutée — pense à enregistrer',
                     'warn'
@@ -1397,30 +1509,78 @@ async function analyzeImage(src) {
   }
 }
 
+// Analyses gardées pendant la visite (adresse → promesse).
+const analyses = new Map();
+const analyze = (src) => {
+  if (!analyses.has(src)) analyses.set(src, analyzeImage(src));
+  return analyses.get(src);
+};
+
 // Propositions déjà calculées pour chaque projet. « key » décrit ce dont elles dépendent :
 // si une image ou la couleur d'un voisin change, elles ne sont plus affichées.
 const paletteCache = new WeakMap();
+const isMini = (item) => Boolean(content.miniProjects?.includes(item));
+const coloursOf = (item) => (isMini(item) ? item : item.theme) || {};
 
-function renderPalettes(sch, project, key, path) {
-  const index = Number(/^projects\[(\d+)\]/.exec(path)?.[1]);
+// Entrées du calcul, relues à chaque fois : les autres champs ont pu changer entre-temps.
+function paletteInputs(item) {
+  const mini = isMini(item);
+  const bgOf = (other) => coloursOf(other).bg || '#FFFFFF';
+  // Un projet masqué n'est pas sur la page : le voisin est le premier visible de chaque côté.
+  const all = (mini ? content.miniProjects : content.projects).filter((other) => other === item || !other.hidden);
+  const index = all.indexOf(item);
+  const type = item.media?.type || 'phones';
+  const images = (Array.isArray(item.media?.images) ? item.media.images : []).filter(Boolean);
+  return {
+    mini,
+    type,
+    images: images.slice(0, type === 'phones' ? 2 : 1),
+    logo: item.logo || '',
+    neighbours: [all[index - 1], all[index + 1]].filter(Boolean).map(bgOf),
+    others: [...(content.projects || []), ...(content.miniProjects || [])].filter((other) => other !== item).map(bgOf)
+  };
+}
+
+async function computePalettes(item) {
+  const from = paletteInputs(item);
+  const [logo, ...images] = await Promise.all([from.logo, ...from.images].map((src) => (src ? analyze(src) : null)));
+  const readable = images.filter(Boolean);
+  const found = {
+    key: JSON.stringify(from),
+    image: from.images[0] || '',
+    unread: images.length - readable.length,
+    themes: from.mini ? suggestMiniThemes(from) : suggestThemes({ ...from, images: readable, logo })
+  };
+  paletteCache.set(item, found);
+  return found;
+}
+
+function applyColours(item, colours, message) {
+  const before = isMini(item) ? { ...item } : item.theme;
+  const set = (values) => {
+    if (isMini(item)) for (const k of Object.keys(colours)) item[k] = values[k];
+    else item.theme = values;
+    markDirty();
+    render();
+  };
+  set({ ...before, ...colours });
+  toast(t(message), { label: t('Annuler'), run: () => set(before) });
+}
+
+// Première image d'un projet dont les couleurs n'ont jamais été réglées : elles sont choisies
+// d'après cette image.
+async function autoColours(project) {
+  const untouched = () => Object.keys(DEFAULT_THEME).every((k) => project?.theme?.[k] === DEFAULT_THEME[k]);
+  if (!untouched() || project.media.images.filter(Boolean).length !== 1) return;
+  const { themes: found, unread } = await computePalettes(project);
+  if (unread || !found.length || !untouched() || !content.projects.includes(project)) return;
+  applyColours(project, found[0].theme, 'Couleurs choisies d’après l’image');
+}
+const projectOfImages = (images) => content.projects?.find((p) => p.media?.images === images);
+
+function renderPalettes(sch, item) {
   const box = el('div', { class: 'palette-grid' });
   const note = el('small', { class: 'help', role: 'status', hidden: true });
-
-  // Entrées du calcul, relues à chaque fois : les autres champs ont pu changer entre-temps.
-  function inputs() {
-    const bgOf = (p) => p?.theme?.bg || '#FFFFFF';
-    const all = content.projects;
-    const type = project.media?.type || 'phones';
-    const images = (Array.isArray(project.media?.images) ? project.media.images : []).filter(Boolean);
-    return {
-      type,
-      images: images.slice(0, type === 'phones' ? 2 : 1),
-      logo: project.logo || '',
-      neighbours: [all[index - 1], all[index + 1]].filter(Boolean).map(bgOf),
-      others: all.filter((p) => p !== project).map(bgOf)
-    };
-  }
-
   const button = el(
     'button',
     {
@@ -1428,17 +1588,7 @@ function renderPalettes(sch, project, key, path) {
       class: 'btn btn-small',
       onclick: async () => {
         button.disabled = true;
-        const from = inputs();
-        const [logo, ...images] = await Promise.all(
-          [from.logo, ...from.images].map((src) => (src ? analyzeImage(src) : null))
-        );
-        const readable = images.filter(Boolean);
-        paletteCache.set(project, {
-          key: JSON.stringify(from),
-          image: from.images[0] || '',
-          unread: images.length - readable.length,
-          themes: suggestThemes({ ...from, images: readable, logo })
-        });
+        await computePalettes(item);
         button.disabled = false;
         draw();
       }
@@ -1446,30 +1596,17 @@ function renderPalettes(sch, project, key, path) {
     t('Proposer des couleurs')
   );
 
-  function apply(suggestion) {
-    const before = project[key];
-    project[key] = { ...before, ...suggestion };
-    markDirty();
-    render();
-    toast(t('Couleurs appliquées'), {
-      label: t('Annuler'),
-      run: () => {
-        project[key] = before;
-        markDirty();
-        render();
-      }
-    });
-  }
-
   function draw() {
-    const found = paletteCache.get(project);
-    if (!found || found.key !== JSON.stringify(inputs())) return;
-    note.hidden = Boolean(found.image) && !found.unread;
+    const found = paletteCache.get(item);
+    if (!found || found.key !== JSON.stringify(paletteInputs(item))) return;
+    const mini = isMini(item);
+    note.hidden = mini || (Boolean(found.image) && !found.unread);
     note.textContent = t(
       found.image
         ? 'Une image n’a pas pu être lue : envoie-la sur le site pour que ses couleurs soient prises en compte.'
         : 'Ce projet n’a pas encore d’image : ajoute-la d’abord pour des couleurs assorties.'
     );
+    const now = coloursOf(item);
     box.replaceChildren(
       ...found.themes.map(({ label, theme: c }) =>
         el(
@@ -1477,41 +1614,136 @@ function renderPalettes(sch, project, key, path) {
           {
             type: 'button',
             class: 'palette',
-            'aria-pressed': String(Object.keys(c).every((k) => project[key]?.[k] === c[k])),
+            'aria-pressed': String(Object.keys(c).every((k) => now[k] === c[k])),
             'aria-label': `${t(label)} ${c.bg}`,
             style: `background: ${c.bg}; color: ${c.ink}`,
-            onclick: () => apply(c)
+            onclick: () => applyColours(item, c, 'Couleurs appliquées')
           },
           found.image
-            ? el('img', { src: found.image, alt: '', class: project.media?.type === 'wide' ? 'is-wide' : null })
+            ? el('img', { src: found.image, alt: '', class: item.media?.type === 'wide' ? 'is-wide' : null })
             : null,
           el('span', { class: 'palette-name' }, t(label)),
           el('span', { class: 'palette-text', style: `color: ${c.text}` }, c.bg),
           el(
             'span',
             { class: 'palette-dots' },
-            [c.accent, c.slogan, c.surface].map((v) => el('span', { style: `background: ${v}` }))
+            (mini ? [c.iconColor] : [c.accent, c.slogan, c.surface]).map((v) =>
+              el('span', { style: `background: ${v}` })
+            )
           )
         )
       )
     );
   }
   draw();
+
+  // Grande image fondue dont les bords ne vont pas avec le fond du bloc.
+  const halo = warning();
+  if (!isMini(item)) {
+    addCheck(async () => {
+      const { type, images } = paletteInputs(item);
+      // Le CV sobre masque les captures ; Néon ne reprend le fond du bloc que très atténué.
+      const shown = type === 'wide' && images[0] && !['cv', 'neon'].includes(content.site?.theme);
+      const edge = shown ? (await analyze(images[0]))?.edge : null;
+      const bg = coloursOf(item).bg || '#FFFFFF';
+      halo.hidden = !(edge && isColor(bg) && leavesHalo(edge, bg));
+      halo.textContent = t(
+        'Les bords de l’image ({edge}) sont trop différents du fond du bloc : un halo apparaît autour. Choisis une des couleurs proposées, ou une autre présentation des visuels.',
+        { edge: edge || '' }
+      );
+    });
+  }
   return el(
     'fieldset',
     { class: 'palette-field' },
     el('legend', {}, t(sch.label)),
     sch.help ? el('small', { class: 'help' }, t(sch.help)) : null,
+    halo,
     button,
     note,
     box
   );
 }
 
+// ---------- Vérifications en direct ----------
+// Chaque champ peut ajouter une vérification : lancée à l'affichage, puis après chaque modification.
+const checks = new Set();
+let checkTimer;
+const addCheck = (run) => checks.add(run);
+const runChecks = () => checks.forEach((run) => run());
+function scheduleChecks() {
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(runChecks, 150);
+}
+const warning = () => el('small', { class: 'warning', role: 'status', hidden: true });
+
+// Paires de couleurs trop proches pour être lues. sch.contrast : [texte, fond, noms affichés].
+// Les thèmes qui imposent leurs propres couleurs ne sont pas concernés.
+function renderContrast(sch, obj) {
+  const node = warning();
+  addCheck(() => {
+    const accent = content.site?.accent || '#4F3BF5';
+    const value = (key) => obj[key] || sch.colourDefaults?.[key] || accent;
+    const applies = ['folichon', 'pop'].includes(content.site?.theme || 'folichon');
+    const bad = applies
+      ? sch.contrast
+          .filter(([fg, bg]) => isColor(value(fg)) && isColor(value(bg)))
+          .map(([fg, bg, fgName, bgName]) => [contrast(value(fg), value(bg)), t(fgName), t(bgName)])
+          .filter(([ratio]) => ratio < 4.5)
+      : [];
+    node.hidden = !bad.length;
+    node.textContent = `${t('Peu lisible (contraste conseillé : 4,5) :')} ${bad
+      .map(([ratio, fg, bg]) => `${fg} / ${bg} (${ratio.toFixed(1)})`)
+      .join(', ')}`;
+  });
+  return node;
+}
+
+// Description d'une image de projet, pour les lecteurs d'écran. Rangée par adresse d'image
+// (media.alts) : elle suit l'image quand on change l'ordre.
+function renderDescription(images, key) {
+  const media = projectOfImages(images)?.media;
+  if (!media) return null;
+  const input = el('input', {
+    type: 'text',
+    placeholder: t('Ce que montre l’image, par exemple : la liste des tâches du jour'),
+    'aria-label': t('Description de l’image (lecteurs d’écran)'),
+    oninput: () => {
+      if (!media.alts || typeof media.alts !== 'object') media.alts = {};
+      if (input.value.trim()) media.alts[images[key]] = input.value;
+      else delete media.alts[images[key]];
+      markDirty();
+    }
+  });
+  const node = el(
+    'div',
+    { class: 'field' },
+    el('small', { class: 'help' }, t('Description de l’image (lecteurs d’écran)')),
+    input
+  );
+  const refresh = () => {
+    input.value = media.alts?.[images[key]] || '';
+    node.hidden = !images[key];
+  };
+  refresh();
+  return { node, refresh };
+}
+
+// Les descriptions d'images retirées du projet ne sont pas gardées : elles empêcheraient aussi
+// le serveur de supprimer ces fichiers.
+function dropUnusedDescriptions() {
+  for (const { media } of content.projects || []) {
+    for (const src of Object.keys(media?.alts || {})) {
+      if (!media.images?.includes(src)) delete media.alts[src];
+    }
+  }
+}
+
 function renderImage(sch, parent, key) {
   const value = parent[key] ?? '';
   const isFile = sch.file;
   const preview = isFile ? null : el('img', { class: 'thumb', alt: '', src: value || null, hidden: !value });
+  const describe = sch.describe ? renderDescription(parent, key) : null;
   const input = el('input', {
     type: 'text',
     value,
@@ -1519,6 +1751,7 @@ function renderImage(sch, parent, key) {
   });
   input.addEventListener('input', () => {
     parent[key] = input.value.trim();
+    describe?.refresh();
     sch.onChange?.(parent[key]);
     if (preview) {
       preview.src = parent[key];
@@ -1531,15 +1764,15 @@ function renderImage(sch, parent, key) {
   file.id = fid;
   file.addEventListener('change', async () => {
     if (!file.files[0]) return;
-    const fd = new FormData();
-    fd.append('file', file.files[0]);
     setStatus('Envoi du fichier…');
     try {
       // Type attendu par ce champ : police, document (CV) ou image.
       const kind = sch.uploadKind || (sch.file ? 'document' : 'image');
-      const { url } = await api(`/upload?kind=${kind}`, { method: 'POST', body: fd });
+      const chosen = kind === 'image' ? await lighten(file.files[0], sch.format) : file.files[0];
+      const url = await sendFile(chosen, kind);
       parent[key] = url;
       input.value = url;
+      describe?.refresh();
       sch.onChange?.(url);
       if (preview) {
         preview.src = url;
@@ -1547,6 +1780,7 @@ function renderImage(sch, parent, key) {
       }
       markDirty();
       setStatus('Fichier envoyé — pense à enregistrer', 'warn');
+      if (sch.describe) autoColours(projectOfImages(parent));
     } catch (err) {
       setStatus(err.message, 'error');
     }
@@ -1560,6 +1794,7 @@ function renderImage(sch, parent, key) {
       onclick: () => {
         parent[key] = '';
         input.value = '';
+        describe?.refresh();
         sch.onChange?.('');
         if (preview) preview.hidden = true;
         markDirty();
@@ -1586,7 +1821,8 @@ function renderImage(sch, parent, key) {
           el('label', { class: 'btn btn-small', for: fid }, t(isFile ? 'Envoyer un fichier' : 'Envoyer une image')),
           file,
           clear
-        )
+        ),
+        describe?.node
       )
     ),
     sch.help ? el('small', { class: 'help' }, t(sch.help)) : null
@@ -1684,7 +1920,7 @@ function renderList(sch, parent, key, path) {
       );
     }
 
-    const details = el('details', { class: 'list-item', open: openItems.has(itemPath) });
+    const details = el('details', { class: 'list-item', 'data-index': i, open: openItems.has(itemPath) });
     details.addEventListener('toggle', () => {
       if (details.open) openItems.add(itemPath);
       else openItems.delete(itemPath);
@@ -1694,9 +1930,12 @@ function renderList(sch, parent, key, path) {
       el('summary', {}, title, tools),
       el('div', { class: 'item-body' }, renderNode(sch.item, arr, i, itemPath))
     );
-    details.addEventListener('input', () => {
-      title.textContent = itemTitle();
-    });
+    // « change » aussi : une case à cocher n'est prise en compte qu'à ce moment-là.
+    for (const type of ['input', 'change']) {
+      details.addEventListener(type, () => {
+        title.textContent = itemTitle();
+      });
+    }
     return details;
   });
 
@@ -1732,6 +1971,7 @@ function swapOpen(a, b) {
 async function save() {
   $save.disabled = true;
   setStatus('Enregistrement…');
+  dropUnusedDescriptions();
   const sentEdits = edits;
   try {
     // On garde le même objet : les champs du formulaire y sont liés. Le remplacer par
@@ -1838,6 +2078,89 @@ document.getElementById('import').addEventListener('change', async (e) => {
   e.target.value = '';
 });
 
+// Allège les images déjà envoyées (celles des projets, les logos et la photo).
+document.getElementById('lighten').addEventListener('click', async () => {
+  setStatus('Allègement des images…');
+  let count = 0;
+  let gained = 0;
+  const onGain = (bytes) => {
+    count += 1;
+    gained += bytes;
+  };
+  const before = content;
+  const next = structuredClone(content);
+  const sentEdits = edits;
+  for (const project of next.projects || []) {
+    if (project.logo) project.logo = await lightenUpload(project.logo, undefined, onGain);
+    const { media } = project;
+    for (const [i, src] of (Array.isArray(media?.images) ? media.images : []).entries()) {
+      const light = await lightenUpload(src, undefined, onGain);
+      if (light === src) continue;
+      media.images[i] = light;
+      if (media.alts?.[src]) media.alts[light] = media.alts[src];
+    }
+  }
+  if (next.profile?.photo) next.profile.photo = await lightenUpload(next.profile.photo, 'image/jpeg', onGain);
+  if (!count) return setStatus('Les images sont déjà légères', 'ok');
+  if (edits !== sentEdits || content !== before) {
+    return setStatus('Contenu modifié pendant l’allègement : relance-le', 'warn');
+  }
+  replaceContent(next);
+  setStatus('{count} image(s) allégée(s), {size} Mo gagnés — vérifie puis enregistre', 'warn', {
+    count,
+    size: (gained / 1048576).toLocaleString(currentLang(), { maximumFractionDigits: 1 })
+  });
+});
+
+// Remplace tout le contenu affiché, sans l'enregistrer.
+function replaceContent(next) {
+  content = next;
+  markDirty();
+  render();
+}
+
+// Historique : les versions remplacées par chaque enregistrement. Une version choisie est
+// affichée dans l'éditeur, et n'est remise en ligne qu'avec « Enregistrer ».
+const $history = document.getElementById('history');
+const $versions = $history.querySelector('.version-list');
+const versionDate = (ms) => new Date(ms).toLocaleString(currentLang(), { dateStyle: 'full', timeStyle: 'medium' });
+$history.querySelector('[data-close]').addEventListener('click', () => $history.close());
+$history.addEventListener('click', (e) => {
+  if (e.target === $history) $history.close();
+});
+document.getElementById('open-history').addEventListener('click', async () => {
+  try {
+    const { versions } = await api('/history');
+    $versions.replaceChildren(
+      ...(versions.length
+        ? versions.map(({ id, savedAt }) =>
+            el(
+              'button',
+              { type: 'button', class: 'btn', onclick: () => openVersion(id, savedAt) },
+              versionDate(savedAt)
+            )
+          )
+        : [el('p', { class: 'help' }, t('Aucune version antérieure : il y en aura une au prochain enregistrement.'))])
+    );
+    $history.showModal();
+  } catch (err) {
+    setStatus('Échec : {message}', 'error', { message: t(err.message) });
+  }
+});
+async function openVersion(id, savedAt) {
+  $history.close();
+  try {
+    const { content: old } = await api(`/history/${id}`);
+    const before = content;
+    openItems.clear();
+    replaceContent(old);
+    setStatus('Version du {date} affichée — vérifie puis enregistre', 'warn', { date: versionDate(savedAt) });
+    toast(t('Version antérieure affichée'), { label: t('Annuler'), run: () => replaceContent(before) });
+  } catch (err) {
+    setStatus('Échec : {message}', 'error', { message: t(err.message) });
+  }
+}
+
 // ---------- Démarrage ----------
 let remembered = '';
 try {
@@ -1894,6 +2217,7 @@ try {
   content = await api('/content');
   render();
   setStatus('Tout est enregistré', 'ok');
+  preview.start();
 } catch (err) {
   setStatus('Chargement impossible : {message}', 'error', { message: t(err.message) });
 }

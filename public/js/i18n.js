@@ -326,6 +326,39 @@ const EN = {
   'Pied de page': 'Footer',
   Gauche: 'Left',
   'Couleurs proposées': 'Suggested colours',
+  'Sans reprendre les couleurs des mini projets voisins. Les textes restent lisibles sur chaque fond.':
+    'Without repeating the colours of the neighbouring small projects. Text stays readable on every background.',
+  'Couleurs choisies d’après l’image': 'Colours chosen from the image',
+  'Les bords de l’image ({edge}) sont trop différents du fond du bloc : un halo apparaît autour. Choisis une des couleurs proposées, ou une autre présentation des visuels.':
+    'The edges of the image ({edge}) are too different from the block background: a halo shows around it. Pick one of the suggested colours, or another image layout.',
+  'Peu lisible (contraste conseillé : 4,5) :': 'Hard to read (recommended contrast: 4.5):',
+  Accent: 'Accent',
+  Pastilles: 'Chips',
+  Fermer: 'Close',
+  'Masqué (brouillon) : gardé ici, absent de la page publique':
+    'Hidden (draft): kept here, absent from the public page',
+  '{name} · masqué': '{name} · hidden',
+  'Description de l’image (lecteurs d’écran)': 'Image description (screen readers)',
+  'Ce que montre l’image, par exemple : la liste des tâches du jour':
+    'What the image shows, for example: today’s task list',
+  Aperçu: 'Preview',
+  'Aperçu de la page': 'Page preview',
+  'Aperçu impossible (erreur {status})': 'Preview unavailable (error {status})',
+  'Versions précédentes…': 'Previous versions…',
+  'Versions précédentes': 'Previous versions',
+  'Les 20 dernières, par date d’enregistrement. Celle que tu choisis s’affiche dans l’éditeur ; elle remplace la page publique seulement quand tu enregistres.':
+    'The last 20, by save date. The one you pick opens in the editor; it only replaces the public page when you save.',
+  'Aucune version antérieure : il y en aura une au prochain enregistrement.':
+    'No previous version yet: there will be one after your next save.',
+  'Version du {date} affichée — vérifie puis enregistre': 'Version of {date} shown — check it, then save',
+  'Version antérieure affichée': 'Previous version shown',
+  'Cette version n’existe plus.': 'This version no longer exists.',
+  'Alléger les images': 'Lighten images',
+  'Allègement des images…': 'Lightening images…',
+  'Les images sont déjà légères': 'Images are already light',
+  'Contenu modifié pendant l’allègement : relance-le': 'Content changed while lightening: run it again',
+  '{count} image(s) allégée(s), {size} Mo gagnés — vérifie puis enregistre':
+    '{count} image(s) lightened, {size} MB saved — check, then save',
   'D’après les images et le logo du projet, sans reprendre les couleurs des projets voisins. Les textes restent lisibles sur chaque fond.':
     'Based on the project’s images and logo, without repeating the colours of the neighbouring projects. Text stays readable on every background.',
   'Proposer des couleurs': 'Suggest colours',

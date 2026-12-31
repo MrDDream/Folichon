@@ -108,6 +108,13 @@ export function list(value) {
   return Array.isArray(value) ? value : [];
 }
 
+// Description d'une image de projet : celle écrite dans l'admin, sinon un texte général.
+export function imageAlt(media, src, fallback) {
+  const alts = media?.alts;
+  const own = alts && typeof alts === 'object' && Object.hasOwn(alts, src) ? text(alts[src]).trim() : '';
+  return own || fallback;
+}
+
 // Adresse e-mail illisible pour les robots qui aspirent les pages : inversée puis
 // encodée en base64. public/js/site.js fait l'opération inverse au clic.
 export function hideEmail(value) {
@@ -166,6 +173,8 @@ const SITE_TEXT = {
     share: 'Partager',
     sharePage: 'Partager la page',
     close: 'Fermer',
+    enlarge: 'Agrandir : {name}',
+    imageViewer: 'Image agrandie',
     copyLink: 'Copier le lien',
     linkCopied: 'Lien copié ✓',
     copyPrompt: 'Copie ce lien :',
@@ -199,6 +208,8 @@ const SITE_TEXT = {
     share: 'Share',
     sharePage: 'Share this page',
     close: 'Close',
+    enlarge: 'Enlarge: {name}',
+    imageViewer: 'Enlarged image',
     copyLink: 'Copy link',
     linkCopied: 'Link copied ✓',
     copyPrompt: 'Copy this link:',

@@ -56,6 +56,9 @@ function hex(L, C, H) {
   }
 }
 
+// Vrai si la valeur est une couleur #RGB, #RRGGBB… lisible.
+export const isColor = (value) => Boolean(hexToRgb(value));
+
 // Contraste WCAG entre deux couleurs (de 1 à 21).
 export function contrast(hex1, hex2) {
   const [x, y] = [hex1, hex2].map((h) => {
@@ -73,6 +76,10 @@ export function distance(hex1, hex2) {
 }
 
 export const MIN_NEIGHBOUR_DISTANCE = 0.05;
+
+// Une grande image fondue dans un bloc y laisse un halo si ses bords et le fond sont trop
+// différents.
+export const leavesHalo = (edge, bg) => distance(edge, bg) > 0.15;
 
 // Ce qu'il faut savoir d'une image, à partir de ses pixels RGBA :
 // edge : couleur dominante des bords (null si l'image est détourée) ;
@@ -216,7 +223,16 @@ export function suggestThemes({ images = [], logo = null, type = 'phones', neigh
     const lab = hexToLab(candidate.bg);
     if (avoid.some((other) => labDistance(lab, other) < MIN_NEIGHBOUR_DISTANCE)) continue;
     if (chosen.some((c) => distance(c.theme.bg, candidate.bg) < 0.03)) continue;
-    chosen.push({ label: candidate.label, theme: themeFor(candidate.bg, candidate.hue) });
+    chosen.push({ label: candidate.label, hue: candidate.hue, theme: themeFor(candidate.bg, candidate.hue) });
   }
   return chosen;
+}
+
+// Propositions pour un mini projet : quatre couleurs seulement, et pas d'image. L'icône est posée
+// sur un carré blanc, sa couleur est donc choisie sur du blanc.
+export function suggestMiniThemes({ neighbours = [], others = [] }, max = 6) {
+  return suggestThemes({ neighbours, others }, max).map(({ label, hue: h, theme }) => ({
+    label,
+    theme: { bg: theme.bg, ink: theme.ink, text: theme.text, iconColor: themeFor('#FFFFFF', h).accent }
+  }));
 }

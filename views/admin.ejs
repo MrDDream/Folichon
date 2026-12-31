@@ -19,11 +19,14 @@
     <div class="actions">
       <%- include('partials/admin-controls', { cls: 'hide-sm' }) %>
       <a class="btn btn-quiet hide-sm" href="/" target="_blank" rel="noopener" data-i18n>Voir le site ↗</a>
+      <button type="button" class="btn btn-quiet" id="preview-toggle" aria-pressed="false" aria-controls="preview" data-i18n-label="Aperçu" aria-label="Aperçu"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="hide-sm" data-i18n>Aperçu</span></button>
       <details class="menu" id="menu">
         <summary class="btn btn-quiet" data-i18n-label="Plus d'actions" data-i18n-title="Plus d'actions">⋯</summary>
         <div class="menu-list">
           <div class="menu-row show-sm"><%- include('partials/admin-controls', { cls: '' }) %></div>
           <a class="show-sm" href="/" target="_blank" rel="noopener" data-i18n>Voir le site ↗</a>
+          <button type="button" id="open-history" data-i18n>Versions précédentes…</button>
+          <button type="button" id="lighten" data-i18n>Alléger les images</button>
           <button type="button" id="export" data-i18n>Exporter (contenu et images)</button>
           <label for="import" data-i18n>Importer un fichier…</label>
           <form method="post" action="<%= base %>/logout">
@@ -40,7 +43,17 @@
 <div class="layout">
   <nav class="sidenav" id="sidenav" data-i18n-label="Sections"></nav>
   <main id="editor" class="editor"></main>
+  <aside id="preview" class="preview" data-i18n-label="Aperçu de la page" aria-label="Aperçu de la page" hidden>
+    <iframe sandbox="allow-same-origin" data-i18n-title="Aperçu de la page" title="Aperçu de la page"></iframe>
+    <p class="preview-error warning" role="status" hidden></p>
+  </aside>
 </div>
+<dialog id="history" class="dialog" aria-labelledby="history-title">
+  <h2 id="history-title" data-i18n>Versions précédentes</h2>
+  <p class="help" data-i18n>Les 20 dernières, par date d’enregistrement. Celle que tu choisis s’affiche dans l’éditeur ; elle remplace la page publique seulement quand tu enregistres.</p>
+  <div class="version-list"></div>
+  <button type="button" class="btn btn-quiet" data-close data-i18n>Fermer</button>
+</dialog>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="/assets/js/admin.js?v=<%= assetVersion %>" type="module"></script>
 </body>

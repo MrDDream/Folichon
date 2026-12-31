@@ -7,12 +7,15 @@ import * as h from '../src/helpers.js';
 import { createAuth } from '../src/auth.js';
 import { createImageSizer } from '../src/images.js';
 import { createStore } from '../src/store.js';
+import { structuredData } from '../src/seo.js';
 import { isNewer, releaseUrl } from '../src/version.js';
 import {
   MIN_NEIGHBOUR_DISTANCE,
   analyzePixels,
   contrast,
   distance,
+  leavesHalo,
+  suggestMiniThemes,
   suggestThemes,
   themeFor
 } from '../public/js/palette.js';
@@ -479,4 +482,48 @@ test('couleurs proposées : jamais celles des projets voisins', () => {
 test('couleurs proposées : image détourée ou projet sans image', () => {
   assert.equal(picture([0, 0, 0], [20, 90, 220], 60, 0).edge, null);
   assert.ok(suggestThemes({}).length >= 4);
+});
+
+test('couleurs proposées : jamais de halo, contrairement à un fond sombre sous une image claire', () => {
+  const beige = picture([216, 216, 206], [240, 100, 60]);
+  assert.ok(leavesHalo(beige.edge, '#2A2E3D'));
+  for (const { theme } of suggestThemes({ images: [beige], type: 'wide' })) {
+    assert.equal(leavesHalo(beige.edge, theme.bg), false, theme.bg);
+  }
+});
+
+test('couleurs proposées pour un mini projet : lisibles, icône visible sur son carré blanc', () => {
+  const found = suggestMiniThemes({ neighbours: ['#E8E6F0'], others: ['#EDE8FD', '#DCE9FF'] });
+  assert.ok(found.length >= 4);
+  for (const { theme: c } of found) {
+    assert.deepEqual(Object.keys(c), ['bg', 'ink', 'text', 'iconColor']);
+    assert.ok(contrast(c.text, c.bg) >= 4.5 && contrast(c.ink, c.bg) >= 4.5, c.bg);
+    assert.ok(contrast(c.iconColor, '#FFFFFF') >= 3, c.iconColor);
+    assert.ok(distance(c.bg, '#E8E6F0') >= MIN_NEIGHBOUR_DISTANCE);
+  }
+});
+
+test('historique : 20 versions au plus, rien si le contenu n’a pas changé', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'folichon-history-'));
+  const store = createStore(dir);
+  for (let i = 0; i < 24; i++) {
+    store.write({ n: i });
+    // Dates d'enregistrement espacées, sans attendre.
+    fs.utimesSync(path.join(dir, 'content.json'), 1_700_000_000 + i, 1_700_000_000 + i);
+  }
+  assert.equal(store.history().length, 20);
+  store.write({ n: 23 });
+  assert.equal(store.history().length, 20);
+  assert.ok(!store.history().some(({ id }) => store.version(id).n === 23));
+  assert.equal(store.version('../content'), null);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('données structurées : un texte ne peut pas refermer la balise script', () => {
+  const json = structuredData(
+    { profile: { name: '</script><script>alert(1)' }, socials: [{ url: 'mailto:a@b.fr' }, { url: 'https://x.fr' }] },
+    'https://exemple.fr/'
+  );
+  assert.ok(!json.includes('<'));
+  assert.deepEqual(JSON.parse(json).mainEntity.sameAs, ['https://x.fr']);
 });

@@ -6,7 +6,8 @@ import compression from 'compression';
 import express from 'express';
 import multer from 'multer';
 import QRCode from 'qrcode';
-import { ConflictError, createStore } from './store.js';
+import { clean, ConflictError, createStore } from './store.js';
+import { structuredData, visibleContent } from './seo.js';
 import { createAuth } from './auth.js';
 import { createImageSizer, localFile } from './images.js';
 import { CARD_HEIGHT, CARD_WIDTH, photoData, renderCard } from './share-card.js';
@@ -142,15 +143,35 @@ app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d' }));
 
 const siteUrl = (req) => SITE_URL || `${req.protocol}://${req.get('host')}`;
 
-app.get('/', (req, res) => {
-  res.render('index', {
-    c: store.read(),
+// Tout ce dont le gabarit de la page publique a besoin (aussi pour l'aperçu de l'admin).
+function pageData(req, content) {
+  const pageUrl = `${siteUrl(req)}/`;
+  return {
+    c: content,
     h: helpers,
     imageSize,
-    pageUrl: `${siteUrl(req)}/`,
+    pageUrl,
+    jsonLd: structuredData(content, pageUrl),
     // La révision dans l'adresse : WhatsApp, LinkedIn… voient une nouvelle image à chaque modification.
     shareCard: { url: `/share-card.png?v=${store.revision()}`, width: CARD_WIDTH, height: CARD_HEIGHT }
-  });
+  };
+}
+
+app.get('/', (req, res) => {
+  res.render('index', pageData(req, visibleContent(store.read())));
+});
+
+// Moteurs de recherche. L'adresse de l'administration n'est citée nulle part.
+app.get('/robots.txt', (req, res) => {
+  res.type('text').send(`User-agent: *\nAllow: /\n\nSitemap: ${siteUrl(req)}/sitemap.xml\n`);
+});
+app.get('/sitemap.xml', (req, res) => {
+  const lastmod = new Date(store.modifiedAt()).toISOString();
+  res
+    .type('application/xml')
+    .send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${helpers.escapeHtml(siteUrl(req))}/</loc><lastmod>${lastmod}</lastmod></url>\n</urlset>\n`
+    );
 });
 
 // Image d'aperçu des partages, dessinée d'après le haut de la page et gardée en mémoire
@@ -258,7 +279,7 @@ const upload = multer({
   }
 });
 
-// Supprime les envois qui ne servent plus (ni dans le contenu, ni dans sa sauvegarde),
+// Supprime les envois qui ne servent plus (ni dans le contenu, ni dans ses versions gardées),
 // en gardant ceux de moins de 24 h : ils peuvent attendre le prochain « Enregistrer ».
 const UPLOAD_GRACE_MS = 24 * 60 * 60 * 1000;
 async function pruneUploads() {
@@ -269,6 +290,7 @@ async function pruneUploads() {
     } catch {
       /* pas encore de sauvegarde */
     }
+    for (const { id } of store.history()) referenced += JSON.stringify(store.version(id));
     for (const name of await fs.promises.readdir(UPLOAD_DIR)) {
       if (referenced.includes(`/uploads/${name}`)) continue;
       const file = path.join(UPLOAD_DIR, name);
@@ -490,6 +512,27 @@ admin.put('/api/content', requireLogin, sameOrigin, requireAjax, express.json({ 
   }
   res.set(REVISION_HEADER, revision).json({ ok: true });
   pruneUploads();
+});
+
+// Versions précédentes. En ouvrir une ne l'enregistre pas : l'admin l'affiche, à vérifier
+// avant « Enregistrer », comme un import.
+admin.get('/api/history', requireLogin, (req, res) => {
+  res.json({ versions: store.history() });
+});
+admin.get('/api/history/:id', requireLogin, (req, res) => {
+  const content = store.version(req.params.id);
+  if (!content) return res.status(404).json({ error: 'Cette version n’existe plus.' });
+  res.json({ content });
+});
+
+// Page publique telle qu'elle serait avec le contenu en cours de modification. Les projets
+// masqués y figurent (signalés par data-draft), pour pouvoir les préparer.
+admin.post('/api/preview', requireLogin, sameOrigin, requireAjax, express.json({ limit: '2mb' }), (req, res) => {
+  const content = clean(req.body);
+  if (!content || typeof content !== 'object' || Array.isArray(content)) {
+    return res.status(400).json({ error: 'Fichier invalide' });
+  }
+  res.render('index', pageData(req, content));
 });
 
 admin.post('/api/upload', requireLogin, sameOrigin, requireAjax, (req, res) => {

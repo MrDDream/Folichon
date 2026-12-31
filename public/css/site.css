@@ -215,6 +215,17 @@ main.wrap { display: flex; flex-direction: column; gap: 16px; padding-top: 16px;
   mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 90%, transparent 100%), linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
   mask-composite: intersect; }
 
+/* Captures agrandies au clic */
+.is-zoomable { cursor: zoom-in; }
+.is-zoomable:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: clamp(12px, 3vw, 40px); border: 0; background: transparent; cursor: zoom-out; }
+.lightbox[open] { display: grid; place-items: center; animation: sheet-in .25s ease-out; }
+.lightbox::backdrop { background: rgba(15, 14, 21, .82); }
+.lightbox img { max-width: 100%; max-height: calc(100dvh - 2 * clamp(12px, 3vw, 40px)); width: auto; height: auto; object-fit: contain; border-radius: 12px; }
+.lightbox .share-close { position: fixed; top: 16px; right: 16px; }
+/* Projet masqué : visible seulement dans l'aperçu de l'administration */
+[data-draft] { opacity: .55; outline: 3px dashed currentColor; outline-offset: -3px; }
+
 /* Mini projets */
 .minis { display: flex; flex-wrap: wrap; gap: 16px; }
 .mini { flex: 1 1 250px; min-width: 0; border-radius: var(--r-lg); padding: 28px; text-decoration: none; display: flex; flex-direction: column; gap: 14px; background: var(--bg); color: var(--ink); transition: transform .15s ease; }
@@ -364,5 +375,5 @@ footer.site-footer p { margin: 0; }
   .is-arrived, .sidenav li.is-pinged > a .sn-label, .sidenav li.is-pinged > a .sn-sublabel { animation: none; }
   .hero-photo::before { animation: none; }
   .hero-photo, .fab, .share-ico { transition: none; }
-  .share-sheet[open] { animation: none; }
+  .share-sheet[open], .lightbox[open] { animation: none; }
 }

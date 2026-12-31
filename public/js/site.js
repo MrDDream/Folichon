@@ -199,6 +199,34 @@ if (shareBtn && sheet) {
   });
 }
 
+// Captures des projets : un clic (ou Entrée) les ouvre en grand.
+const lightbox = document.querySelector('.lightbox');
+if (lightbox?.showModal) {
+  const large = lightbox.querySelector('img');
+  const open = (img) => {
+    large.src = img.currentSrc || img.src;
+    large.alt = img.alt;
+    lightbox.showModal();
+  };
+  document.querySelectorAll('.project-media img').forEach((img) => {
+    img.classList.add('is-zoomable');
+    img.tabIndex = 0;
+    img.setAttribute('role', 'button');
+    img.setAttribute(
+      'aria-label',
+      lightbox.dataset.enlarge.replace('{name}', () => img.alt)
+    );
+    img.addEventListener('click', () => open(img));
+    img.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      open(img);
+    });
+  });
+  // Un clic n'importe où referme ; Échap est géré par le navigateur.
+  lightbox.addEventListener('click', () => lightbox.close());
+}
+
 // Bouton e-mail : l'adresse est stockée inversée et en base64 (voir hideEmail côté serveur).
 document.querySelectorAll('[data-mail]').forEach((btn) => {
   btn.addEventListener('click', () => {
