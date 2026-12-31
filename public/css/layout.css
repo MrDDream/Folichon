@@ -119,24 +119,34 @@ html:root[data-projects="carousel"] .project { flex: 0 0 min(88%, 540px); scroll
 html:root[data-projects="list"] .project-list { gap: 10px; grid-auto-rows: auto; }
 html:root .project.is-fold { display: flex; flex-wrap: wrap; }
 .project.is-fold > details { flex: 1 1 100%; min-width: 0; }
-html:root .project.is-fold summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; padding: 18px 24px; }
+html:root .project.is-fold summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; padding: 14px 24px; }
 .project.is-fold summary::-webkit-details-marker { display: none; }
-.project.is-fold summary::after { content: ''; grid-column: 3; grid-row: 1; width: 10px; height: 10px; margin-right: 4px; border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: rotate(45deg); transition: transform .2s ease; }
-.project.is-fold details[open] > summary::after { transform: rotate(-135deg); }
+.project.is-fold summary::after { content: ''; grid-column: 3; grid-row: 1; width: 10px; height: 10px; margin-right: 4px; border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: rotate(45deg); transition: transform .4s cubic-bezier(.22, .8, .26, 1); }
+.project.is-fold details[open]:not(.is-closing) > summary::after { transform: rotate(-135deg); }
 .project.is-fold summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: var(--r-md); }
-html:root .project.is-fold h3 { font-size: clamp(22px, 2.2vw, 30px); }
+html:root .project.is-fold h3 { font-size: clamp(21px, 2vw, 27px); }
 html:root .project.is-fold summary .tagline { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html:root .project.is-fold details[open] .tagline { white-space: normal; }
-.fold-body { display: flex; flex-wrap: wrap; align-items: center; }
-.project.media-left .fold-body { flex-direction: row-reverse; }
-html:root .project.is-fold .fold-body > .project-text { padding-top: 8px; }
+html:root .project.is-fold details[open]:not(.is-closing) .tagline { white-space: normal; }
+/* Texte et visuel partent du haut, juste sous l'en-tête ; l'image est entière, pas coupée. */
+.fold-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 32px; padding: 6px 24px 24px; }
+html:root .project.is-fold .fold-body > .project-text { flex: 1 1 340px; padding: 0; }
+html:root .project.is-fold .fold-body > .project-media { flex: 1.15 1 380px; align-self: flex-start; margin: 0; padding: 0; overflow: visible; }
+html:root .project.is-fold .media-browser .browser { width: 100%; border-radius: var(--r-sm); box-shadow: 0 14px 34px -12px rgba(11, 42, 99, .35); }
+html:root .project.is-fold .media-phones { padding: 10px 0; }
+html:root .project.is-fold .media-phones img { width: 34%; }
+/* Ouverture et fermeture : la hauteur est animée par site.js, le contenu suit en fondu. */
+.project.is-fold details[open] .fold-body { animation: fold-in .5s cubic-bezier(.22, .8, .26, 1); transition: opacity .25s ease; }
+.project.is-fold details.is-closing .fold-body { opacity: 0; }
+@keyframes fold-in { from { opacity: 0; transform: translateY(-10px); } }
+.project.is-fold summary { transition: background-color .25s ease; }
+.project.is-fold summary:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 html:root[data-style="terminal"] .project.is-fold summary { padding-top: 46px; }
-html:root[data-style="terminal"] .project.is-fold .project-media { margin-top: 0; }
 html:root:is([data-style="cv"], [data-style="magazine"]) .project.is-fold { padding: 0; }
 html:root:is([data-style="cv"], [data-style="magazine"]) .project.is-fold summary { padding: 14px 0; }
-html:root:is([data-style="cv"], [data-style="magazine"]) .project.is-fold .fold-body { gap: 32px; padding-bottom: 20px; }
+html:root:is([data-style="cv"], [data-style="magazine"]) .project.is-fold .fold-body { padding: 0 0 20px; }
 @media (max-width: 640px) {
   html:root .project.is-fold summary { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 18px; }
+  .fold-body { padding: 4px 18px 20px; }
   html:root .project.is-fold summary .tagline { grid-column: 1; }
   html:root .project.is-fold summary::after { grid-column: 2; }
 }
@@ -145,6 +155,18 @@ html:root:is([data-style="cv"], [data-style="magazine"]) .project.is-fold .fold-
 .to-reveal { opacity: 0; translate: 0 26px; }
 .to-reveal.is-in { opacity: 1; translate: 0 0; transition: opacity .6s ease, translate .6s cubic-bezier(.2, .8, .3, 1); }
 @media print { .to-reveal { opacity: 1; translate: none; } }
+
+/* ---------- Mouvements ---------- */
+.btn, .mini { transition: transform .3s cubic-bezier(.22, .8, .26, 1), filter .3s ease, box-shadow .3s ease; }
+.is-zoomable { transition: scale .45s cubic-bezier(.22, .8, .26, 1); }
+.is-zoomable:hover { scale: 1.015; }
+.lightbox img { animation: picture-in .35s ease-out; }
+@keyframes picture-in { from { opacity: 0; scale: .97; } }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .mini, .is-zoomable, .project.is-fold summary, .project.is-fold summary::after { transition: none; }
+  .is-zoomable:hover { scale: none; }
+  .project.is-fold details[open] .fold-body, .lightbox img { animation: none; }
+}
 
 /* ---------- Galerie agrandie ---------- */
 .lightbox-step { position: fixed; top: 50%; translate: 0 -50%; width: 46px; height: 46px; border: 0; border-radius: var(--r-pill); background: var(--c-surface); color: var(--c-ink); font: 600 18px/1 var(--f-body); cursor: pointer; }

@@ -174,6 +174,8 @@ main.wrap { display: flex; flex-direction: column; gap: 16px; padding-top: 16px;
 .tagline { margin: 0; font-size: 19px; line-height: 1.4; font-weight: 600; color: var(--slogan); }
 .project p.desc { margin: 0; color: var(--text); font-size: 16px; white-space: pre-line; }
 .project ul { margin: 0; padding-left: 20px; color: var(--text); font-size: 16px; display: flex; flex-direction: column; gap: 2px; }
+/* Filet entre le résumé et les points forts */
+.project .desc + .points { margin-top: 4px; padding-top: 18px; border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Plateformes : logo en couleur sur une pastille blanche, lisible sur tous les fonds. */
 .project ul.platforms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }

@@ -209,6 +209,10 @@ if (lightbox?.showModal) {
   const show = (index) => {
     position = (index + gallery.length) % gallery.length;
     large.src = gallery[position].src;
+    large.getAnimations().forEach((animation) => {
+      animation.currentTime = 0;
+      animation.play();
+    });
     large.alt = gallery[position].alt;
     count.textContent = `${position + 1} / ${gallery.length}`;
   };
@@ -280,10 +284,40 @@ if (carousel && arrows) {
   new ResizeObserver(refresh).observe(carousel);
 }
 
+// Projets à déplier : la hauteur glisse au lieu de sauter. On peut changer d'avis en route.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function setFold(details, open) {
+  if (calm.matches) {
+    details.open = open;
+    return;
+  }
+  const from = details.offsetHeight;
+  details.getAnimations().forEach((animation) => animation.cancel());
+  details.classList.toggle('is-closing', !open);
+  if (open) details.open = true;
+  const to = open ? details.offsetHeight : details.firstElementChild.offsetHeight;
+  details.style.overflow = 'hidden';
+  const animation = details.animate([{ height: `${from}px` }, { height: `${to}px` }], {
+    duration: Math.min(620, 320 + Math.abs(to - from) * 0.4),
+    easing: 'cubic-bezier(.22, .8, .26, 1)'
+  });
+  animation.onfinish = () => {
+    details.open = open;
+    details.classList.remove('is-closing');
+    details.style.overflow = '';
+  };
+}
+document.querySelectorAll('.is-fold > details').forEach((details) => {
+  details.firstElementChild.addEventListener('click', (e) => {
+    e.preventDefault();
+    setFold(details, !details.open || details.classList.contains('is-closing'));
+  });
+});
+
 // Projet visé par un lien : montré dans le carrousel, déplié dans la liste.
 function showProject(section) {
   const fold = section?.querySelector(':scope > details');
-  if (fold) fold.open = true;
+  if (fold && !fold.open) setFold(fold, true);
   if (carousel?.contains(section)) carousel.scrollTo({ left: section.offsetLeft - carousel.offsetLeft });
 }
 if (location.hash.startsWith('#projet-')) showProject(document.getElementById(location.hash.slice(1)));
