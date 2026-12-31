@@ -32,12 +32,12 @@
       const fold = layout.projects === 'list';
       const gallery = imgs.map((src, n) => ({ src, alt: alt(src, h.fill(L.screen, { name: pr.name, n: n + 1 })) })); %>
     <article id="<%= projectIds[pi] %>" data-slug="<%= projectIds[pi].replace(/^projet-/, '') %>" class="project<%= left ? ' media-left' : '' %><%= card ? ' is-card' : '' %><%= fold ? ' is-fold' : '' %>"<% if (pr.hidden === true) { %> data-draft<% } %> style="<%= style %>">
-      <% if (fold) { %><details><summary class="project-text"><%- include('project-head', { pr }) %></summary><div class="fold-body"><% } %>
+      <% if (fold) { %><details><summary class="project-text"><%- include('project-head', { pr, names: h.list(c.projects).map((x) => h.text(x.name)).join('\n') }) %></summary><div class="fold-body"><% } %>
       <div class="project-text">
         <% const plats = h.projectPlatforms(pr.platforms); if (plats.length) { %>
         <ul class="platforms" aria-label="<%= L.platforms %>"><% plats.forEach(p => { %><li class="platform"><img src="<%= p.icon %>" width="16" height="16" alt="" loading="lazy" decoding="async"><%= p.name %></li><% }) %></ul>
         <% } %>
-        <% if (!fold) { %><%- include('project-head', { pr }) %><% } %>
+        <% if (!fold) { %><%- include('project-head', { pr, names: '' }) %><% } %>
         <% if (pr.description) { %><p class="desc"><%= pr.description %></p><% } %>
         <% if (h.list(pr.bullets).filter(Boolean).length) { %>
         <ul class="points"><% h.list(pr.bullets).filter(Boolean).forEach(b => { %><li><%= b %></li><% }) %></ul>
@@ -71,7 +71,7 @@
     <% }) %>
     </div>
 
-    <% if (h.list(c.miniProjects).length) { %>
+    <% if (layout.minis && h.list(c.miniProjects).length) { %>
     <div class="minis">
       <% h.list(c.miniProjects).forEach(mp => {
         const style = `--bg:${h.color(mp.bg, '#FFFFFF')};--ink:${h.color(mp.ink, '#15131F')};--text:${h.color(mp.text, '#4A4659')};--icon:${h.color(mp.iconColor, accent)}`;

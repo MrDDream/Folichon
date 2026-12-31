@@ -39,6 +39,7 @@ const repoImport = (label, o = {}) => ({ kind: 'repoImport', label, ...o });
 const techList = (label, o = {}) => ({ kind: 'techs', label, ...o });
 const repoImages = (label, o = {}) => ({ kind: 'repoImages', label, ...o });
 const choices = (label, options, o = {}) => ({ kind: 'choices', label, options, ...o });
+const blockShown = (block, label) => ({ kind: 'blockShown', block, label });
 const sectionOrder = (label, o = {}) => ({ kind: 'sectionOrder', label, ...o });
 const palettes = (label, o = {}) => ({ kind: 'palettes', label, ...o });
 
@@ -99,6 +100,13 @@ const theme = group(
 
 const hiddenField = ['hidden', bool('Masqué (brouillon) : gardé ici, absent de la page publique')];
 const draftTitle = (it) => (it.hidden ? t('{name} · masqué', { name: it.name || '' }) : it.name);
+
+// Vignette des animations : trois blocs, animés au survol (admin.css).
+const MOTION_SKETCH = [
+  [4, 6, 15, 28, 'accent', 2.5],
+  [22.5, 6, 15, 28, 'accent', 2.5],
+  [41, 6, 15, 28, 'accent', 2.5]
+];
 
 const SECTIONS = [
   {
@@ -167,6 +175,7 @@ const SECTIONS = [
           }
         )
       ],
+      ['layout', blockShown('chiffres', 'Afficher les chiffres clés')],
       [
         'stats',
         list(
@@ -369,6 +378,100 @@ const SECTIONS = [
     title: 'Parcours',
     fields: [
       [
+        'layout',
+        group('', [
+          [
+            'timeline',
+            choices(
+              'Présentation du parcours',
+              [
+                [
+                  'list',
+                  'À la suite',
+                  [
+                    [6, 4, 1, 32, 'line'],
+                    [4, 5, 5, 5, 'accent'],
+                    [14, 5, 26, 2, 'ink'],
+                    [14, 10, 18, 2, 'line'],
+                    [4, 17, 5, 5, 'accent'],
+                    [14, 17, 26, 2, 'ink'],
+                    [14, 22, 18, 2, 'line'],
+                    [4, 29, 5, 5, 'accent'],
+                    [14, 29, 26, 2, 'ink'],
+                    [14, 34, 18, 2, 'line']
+                  ]
+                ],
+                [
+                  'columns',
+                  'Deux colonnes',
+                  [
+                    [4, 4, 16, 3, 'accent'],
+                    [4, 12, 20, 2, 'ink'],
+                    [4, 16, 14, 2, 'line'],
+                    [4, 24, 20, 2, 'ink'],
+                    [4, 28, 14, 2, 'line'],
+                    [33, 4, 16, 3, 'accent'],
+                    [33, 12, 20, 2, 'ink'],
+                    [33, 16, 14, 2, 'line'],
+                    [33, 24, 20, 2, 'ink'],
+                    [33, 28, 14, 2, 'line']
+                  ]
+                ],
+                [
+                  'rows',
+                  'Dates à gauche',
+                  [
+                    [4, 3, 16, 3, 'accent'],
+                    [4, 11, 11, 2, 'line'],
+                    [22, 11, 28, 2, 'ink'],
+                    [4, 17, 11, 2, 'line'],
+                    [22, 17, 28, 2, 'ink'],
+                    [4, 24, 16, 3, 'accent'],
+                    [4, 32, 11, 2, 'line'],
+                    [22, 32, 28, 2, 'ink']
+                  ]
+                ],
+                [
+                  'cards',
+                  'Cartes',
+                  [
+                    [4, 3, 25, 16],
+                    [31, 3, 25, 16],
+                    [4, 21, 25, 16],
+                    [31, 21, 25, 16],
+                    [7, 6, 8, 2, 'accent'],
+                    [34, 6, 8, 2, 'accent'],
+                    [7, 24, 8, 2, 'accent'],
+                    [34, 24, 8, 2, 'accent'],
+                    [7, 11, 16, 2, 'ink'],
+                    [34, 11, 16, 2, 'ink'],
+                    [7, 29, 16, 2, 'ink'],
+                    [34, 29, 16, 2, 'ink']
+                  ]
+                ],
+                [
+                  'fold',
+                  'À déplier',
+                  [
+                    [4, 3, 52, 8],
+                    [4, 13, 52, 14],
+                    [4, 29, 52, 8],
+                    [8, 6, 20, 2, 'ink'],
+                    [8, 16, 20, 2, 'ink'],
+                    [8, 21, 30, 2, 'line'],
+                    [8, 32, 20, 2, 'ink'],
+                    [49, 6, 3, 2, 'accent'],
+                    [49, 16, 3, 2, 'accent'],
+                    [49, 32, 3, 2, 'accent']
+                  ]
+                ]
+              ],
+              { help: 'Sauf « À la suite », expériences et formations sont séparées, chacune sous son titre.' }
+            )
+          ]
+        ])
+      ],
+      [
         'timelineSection',
         group(
           'En-tête',
@@ -386,6 +489,18 @@ const SECTIONS = [
           group(
             '',
             [
+              [
+                'kind',
+                select(
+                  'Type',
+                  [
+                    ['', 'Automatique'],
+                    ['work', 'Expérience'],
+                    ['study', 'Formation']
+                  ],
+                  { help: 'Automatique : deviné d’après l’intitulé et l’établissement' }
+                )
+              ],
               ['period', text('Période')],
               ['title', text('Poste ou diplôme')],
               ['org', text('Entreprise / école · ville')],
@@ -672,7 +787,9 @@ const SECTIONS = [
       ],
       [
         'layout',
-        sectionOrder('Ordre des sections', { help: 'Le haut de page reste en premier et le contact en dernier.' })
+        sectionOrder('Ordre et blocs affichés', {
+          help: 'Le haut de page reste en premier et le contact en dernier. Un bloc masqué garde son contenu.'
+        })
       ],
       [
         'layout',
@@ -735,8 +852,46 @@ const SECTIONS = [
               ]
             ])
           ],
-          ['duo', bool('Parcours et Compétences côte à côte sur grand écran, quand ils se suivent')],
-          ['reveal', bool('Apparition en fondu des blocs au défilement', { default: true })]
+          ['duo', bool('Parcours et Compétences côte à côte sur grand écran, quand ils se suivent')]
+        ])
+      ],
+      [
+        'layout',
+        group('Animations', [
+          [
+            'reveal',
+            choices(
+              'Apparition des blocs au défilement',
+              [
+                ['up', 'Montée', MOTION_SKETCH],
+                ['fade', 'Fondu', MOTION_SKETCH],
+                ['side', 'Par les côtés', MOTION_SKETCH],
+                ['zoom', 'Zoom', MOTION_SKETCH],
+                ['flip', 'Bascule', MOTION_SKETCH],
+                ['blur', 'Mise au point', MOTION_SKETCH],
+                ['bounce', 'Rebond', MOTION_SKETCH],
+                ['none', 'Aucune', MOTION_SKETCH]
+              ],
+              {
+                demo: 'reveal',
+                legacy: { false: 'none' },
+                help: 'Passe la souris sur un choix pour le voir bouger. L’aperçu rejoue l’animation choisie.'
+              }
+            )
+          ],
+          [
+            'hover',
+            choices(
+              'Survol des projets et des chiffres clés',
+              [
+                ['none', 'Aucun', MOTION_SKETCH],
+                ['lift', 'Soulevé', MOTION_SKETCH],
+                ['grow', 'Agrandi', MOTION_SKETCH],
+                ['glow', 'Halo', MOTION_SKETCH]
+              ],
+              { demo: 'hover' }
+            )
+          ]
         ])
       ]
     ]
@@ -1038,6 +1193,7 @@ function renderNav() {
           }
         },
         el('span', {}, t(s.title)),
+        hiddenBlocks().includes(blockOf(s.id)) ? el('span', { class: 'nav-off' }, t('masqué')) : null,
         Array.isArray(list) ? el('span', { class: 'nav-count' }, String(list.length)) : null
       )
     );
@@ -1076,7 +1232,12 @@ function render() {
       return el(
         'section',
         { class: 'panel', id: `s-${s.id}`, 'data-section': s.id, hidden: s.id !== current },
-        el('div', { class: 'panel-head' }, el('h2', {}, t(s.title))),
+        el(
+          'div',
+          { class: 'panel-head' },
+          el('h2', {}, t(s.title)),
+          blockOf(s.id) ? blockSwitch(blockOf(s.id), BLOCKS[blockOf(s.id)][2]) : null
+        ),
         ...s.fields.map(([key, sch]) => renderNode(sch, content, key, key)),
         el('div', { class: 'panel-foot' }, step(prev, `← ${t(prev?.title)}`), step(next, `${t(next?.title)} →`))
       );
@@ -1177,6 +1338,8 @@ function renderNode(sch, parent, key, path) {
       return renderPlatforms(sch, parent, key);
     case 'choices':
       return renderChoices(sch, parent, key);
+    case 'blockShown':
+      return blockSwitch(sch.block, sch.label);
     case 'sectionOrder':
       if (!value || typeof value !== 'object') parent[key] = {};
       return renderSectionOrder(sch, parent[key]);
@@ -1292,7 +1455,8 @@ function sketch(shapes, radius = 2.5) {
 }
 function renderChoices(sch, parent, key) {
   const values = sch.options.map(([value]) => value);
-  const now = values.includes(parent[key]) ? parent[key] : sch.fallback || values[0];
+  const saved = sch.legacy?.[parent[key]] ?? parent[key];
+  const now = values.includes(saved) ? saved : sch.fallback || values[0];
   const name = id();
   return el(
     'fieldset',
@@ -1305,7 +1469,7 @@ function renderChoices(sch, parent, key) {
       sch.options.map(([value, label, shapes, radius]) =>
         el(
           'label',
-          { class: 'theme-option' },
+          { class: 'theme-option', 'data-demo': sch.demo ? `${sch.demo}-${value}` : null },
           el('input', {
             type: 'radio',
             name,
@@ -1324,13 +1488,43 @@ function renderChoices(sch, parent, key) {
   );
 }
 
+// Blocs que l'on peut masquer : leur nom, et la rubrique de l'éditeur qui porte l'interrupteur.
+// Le même interrupteur peut figurer à deux endroits : ils restent d'accord entre eux.
+const BLOCKS = {
+  projets: ['Projets', 'projets', 'Afficher les projets et les mini projets'],
+  minis: ['Mini projets', 'mini', 'Afficher les mini projets'],
+  parcours: ['Parcours', 'parcours', 'Afficher le parcours'],
+  competences: ['Compétences', 'competences', 'Afficher les compétences'],
+  chiffres: ['Chiffres clés'],
+  contact: ['Contact', 'contact', 'Afficher le bloc Contact']
+};
+const hiddenBlocks = () => (Array.isArray(content?.layout?.hidden) ? content.layout.hidden : []);
+const blockOf = (section) => Object.keys(BLOCKS).find((block) => BLOCKS[block][1] === section);
+function blockSwitch(block, label) {
+  const input = el('input', {
+    type: 'checkbox',
+    role: 'switch',
+    id: id(),
+    'data-block': block,
+    checked: !hiddenBlocks().includes(block),
+    onchange: () => {
+      if (!content.layout || typeof content.layout !== 'object') content.layout = {};
+      const others = hiddenBlocks().filter((b) => b !== block);
+      content.layout.hidden = input.checked ? others : [...others, block];
+      for (const twin of $editor.querySelectorAll(`[data-block="${block}"]`)) twin.checked = input.checked;
+      renderNav();
+      markDirty();
+    }
+  });
+  return el('div', { class: 'field check' }, input, el('label', { for: input.id }, t(label)));
+}
+
 // Ordre des sections de la page, et celles à masquer (même liste que SECTIONS dans src/layout.js).
 const PAGE_SECTIONS = { projets: 'Projets', parcours: 'Parcours', competences: 'Compétences' };
 function renderSectionOrder(sch, layout) {
   const ids = Object.keys(PAGE_SECTIONS);
   const saved = Array.isArray(layout.order) ? layout.order : [];
   const order = [...new Set([...saved, ...ids])].filter((section) => ids.includes(section));
-  const hidden = new Set(Array.isArray(layout.hidden) ? layout.hidden : []);
   const move = (from, to) => {
     order.splice(to, 0, ...order.splice(from, 1));
     layout.order = order;
@@ -1338,24 +1532,12 @@ function renderSectionOrder(sch, layout) {
     render();
   };
   const rows = order.map((section, i) => {
-    const input = el('input', {
-      type: 'checkbox',
-      role: 'switch',
-      id: id(),
-      checked: !hidden.has(section),
-      onchange: () => {
-        if (input.checked) hidden.delete(section);
-        else hidden.add(section);
-        layout.hidden = [...hidden];
-        markDirty();
-      }
-    });
     const handle = dragHandle();
     const row = el(
       'div',
       { class: 'list-item flat section-row' },
       handle,
-      el('div', { class: 'field check' }, input, el('label', { for: input.id }, t(PAGE_SECTIONS[section]))),
+      blockSwitch(section, PAGE_SECTIONS[section]),
       el(
         'span',
         { class: 'item-tools' },
@@ -1371,7 +1553,10 @@ function renderSectionOrder(sch, layout) {
     { class: 'list' },
     el('legend', {}, t(sch.label)),
     sch.help ? el('small', { class: 'help' }, t(sch.help)) : null,
-    rows
+    rows,
+    ['chiffres', 'minis', 'contact'].map((block) =>
+      el('div', { class: 'list-item flat section-row is-fixed' }, blockSwitch(block, BLOCKS[block][0]))
+    )
   );
 }
 

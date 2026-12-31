@@ -7,12 +7,14 @@ const isShown = (item) => item?.hidden !== true;
 
 // Contenu public : sans les projets ni les sections masqués, dont rien ne doit paraître.
 export function visibleContent(content) {
-  const { sections } = siteLayout(content);
+  const { sections, minis, stats, contact } = siteLayout(content);
   const shown = (section, items) => (sections.includes(section) ? list(items) : []);
   return {
     ...content,
     projects: shown('projets', content.projects).filter(isShown),
-    miniProjects: shown('projets', content.miniProjects).filter(isShown),
+    miniProjects: minis ? shown('projets', content.miniProjects).filter(isShown) : [],
+    stats: stats ? list(content.stats) : [],
+    contact: contact ? content.contact : {},
     timeline: shown('parcours', content.timeline),
     skills: shown('competences', content.skills)
   };

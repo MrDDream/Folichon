@@ -119,10 +119,15 @@ html:root[data-projects="carousel"] .project { flex: 0 0 min(88%, 540px); scroll
 html:root[data-projects="list"] .project-list { gap: 10px; grid-auto-rows: auto; }
 html:root .project.is-fold { display: flex; flex-wrap: wrap; }
 .project.is-fold > details { flex: 1 1 100%; min-width: 0; }
-html:root .project.is-fold summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; padding: 14px 24px; }
+html:root .project.is-fold summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; padding: 14px 24px; }
 .project.is-fold summary::-webkit-details-marker { display: none; }
 .project.is-fold summary::after { content: ''; grid-column: 3; grid-row: 1; width: 10px; height: 10px; margin-right: 4px; border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: rotate(45deg); transition: transform .4s cubic-bezier(.22, .8, .26, 1); }
 .project.is-fold details[open]:not(.is-closing) > summary::after { transform: rotate(-135deg); }
+/* Accroches alignées : chaque nom réserve la largeur du plus long (tous les noms, invisibles, sur une hauteur nulle). */
+html:root .project.is-fold summary h3 { min-width: 0; }
+.name-col { min-width: 0; }
+.name-col::after { content: attr(data-names); display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
+.project-list:has(.project-logo) .is-fold h3:not(.has-logo) { padding-left: 1.23em; }
 .project.is-fold summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: var(--r-md); }
 html:root .project.is-fold h3 { font-size: clamp(21px, 2vw, 27px); }
 html:root .project.is-fold summary .tagline { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -147,14 +152,72 @@ html:root:is([data-style="cv"], [data-style="magazine"]) .project.is-fold .fold-
 @media (max-width: 640px) {
   html:root .project.is-fold summary { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 18px; }
   .fold-body { padding: 4px 18px 20px; }
+  .name-col::after { content: none; }
   html:root .project.is-fold summary .tagline { grid-column: 1; }
   html:root .project.is-fold summary::after { grid-column: 2; }
 }
 
 /* ---------- Apparition au défilement (classes posées par site.js) ---------- */
-.to-reveal { opacity: 0; translate: 0 26px; }
-.to-reveal.is-in { opacity: 1; translate: 0 0; transition: opacity .6s ease, translate .6s cubic-bezier(.2, .8, .3, 1); }
-@media print { .to-reveal { opacity: 1; translate: none; } }
+/* Chaque animation ne décrit que son départ : elle finit sur l'aspect normal du bloc. */
+.to-reveal { opacity: 0; }
+.to-reveal.is-in { opacity: 1; animation: reveal-up .7s cubic-bezier(.2, .8, .3, 1) var(--wait, 0s) backwards; }
+[data-reveal="fade"] .to-reveal.is-in { animation-name: reveal-fade; animation-timing-function: ease; }
+[data-reveal="side"] .to-reveal.is-in { animation-name: reveal-side; }
+[data-reveal="side"] .to-reveal.is-in:nth-child(even) { --from: 70px; }
+[data-reveal="zoom"] .to-reveal.is-in { animation-name: reveal-zoom; }
+[data-reveal="flip"] .to-reveal.is-in { animation-name: reveal-flip; transform-origin: 50% 100%; }
+[data-reveal="blur"] .to-reveal.is-in { animation-name: reveal-blur; animation-timing-function: ease-out; }
+[data-reveal="bounce"] .to-reveal.is-in { animation-name: reveal-bounce; animation-timing-function: cubic-bezier(.3, 1.7, .5, 1); }
+/* Rien ne dépasse sur les côtés pendant le mouvement (sur les deux, sinon <body> passe son réglage à la fenêtre). */
+html:is([data-reveal="side"], [data-reveal="flip"]),
+html:is([data-reveal="side"], [data-reveal="flip"]) body { overflow-x: clip; }
+@keyframes reveal-up { from { opacity: 0; translate: 0 28px; } }
+@keyframes reveal-fade { from { opacity: 0; } }
+@keyframes reveal-side { from { opacity: 0; translate: var(--from, -70px) 0; } }
+@keyframes reveal-zoom { from { opacity: 0; scale: .88; } }
+@keyframes reveal-flip { from { opacity: 0; transform: perspective(1200px) rotateX(-24deg); } }
+@keyframes reveal-blur { from { opacity: 0; filter: blur(14px); } }
+@keyframes reveal-bounce { from { opacity: 0; translate: 0 46px; scale: .95; } }
+@media print { .to-reveal { opacity: 1; animation: none !important; } }
+
+/* ---------- Survol des blocs ---------- */
+@media (hover: hover) {
+  html:root:not([data-hover="none"]) :is(.project, .mini, .stat) { transition: translate .35s cubic-bezier(.22, .8, .26, 1), scale .35s cubic-bezier(.22, .8, .26, 1), box-shadow .35s ease; }
+  html:root[data-hover="lift"] :is(.project, .mini, .stat):hover { translate: 0 -6px; }
+  html:root[data-hover="grow"] :is(.project, .mini, .stat):hover { scale: 1.015; }
+  html:root[data-hover="glow"] :is(.project, .mini, .stat):hover { box-shadow: 0 0 0 2px var(--accent), 0 14px 44px -10px var(--accent); }
+}
+
+/* ---------- Parcours ---------- */
+.tl-groups { container-type: inline-size; }
+.tl-head { margin: 0 0 20px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.tl-groups:not(.tl-list) { display: grid; gap: 36px 48px; }
+.tl-columns { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+html:root :is(.tl-rows, .tl-cards, .tl-fold) .timeline { padding-left: 0; border-left: 0; }
+/* Dates à gauche */
+html:root .tl-rows .timeline { gap: 0; }
+.tl-rows .timeline > li { padding: 18px 0; border-top: 1px solid var(--c-line); }
+.tl-rows .dot { display: none; }
+@container (min-width: 560px) {
+  .tl-rows .timeline > li { display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 24px; }
+  .tl-rows .timeline > li > * { grid-column: 2; }
+  .tl-rows .timeline > li > .t-period { grid-column: 1; grid-row: 1; padding-top: 4px; }
+}
+/* Cartes */
+html:root .tl-cards .timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px; }
+.tl-cards .timeline > li { padding: 20px; border: 1px solid var(--c-line); border-top: 4px solid var(--c-line); border-radius: var(--r-md); }
+html:root .tl-cards .dot { position: static; width: 34px; height: 6px; margin-bottom: 8px; border: 0; border-radius: var(--r-pill); }
+/* À déplier */
+html:root .tl-fold .timeline { gap: 0; }
+.tl-fold .timeline > li { padding: 14px 0; border-top: 1px solid var(--c-line); }
+.tl-fold .dot { display: none; }
+.tl-fold summary { position: relative; display: flex; flex-direction: column; gap: 4px; padding-right: 36px; list-style: none; cursor: pointer; }
+.tl-fold summary::-webkit-details-marker { display: none; }
+.tl-fold summary::after { content: ''; position: absolute; right: 8px; top: 50%; width: 9px; height: 9px; margin-top: -7px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); transition: transform .4s cubic-bezier(.22, .8, .26, 1); }
+.tl-fold details[open]:not(.is-closing) > summary::after { transform: rotate(-135deg); }
+.tl-fold summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: var(--r-sm); }
+.tl-fold details > .t-tasks { padding-top: 6px; }
+@media print { .tl-fold details::details-content { content-visibility: visible; block-size: auto; } }
 
 /* ---------- Mouvements ---------- */
 .btn, .mini { transition: transform .3s cubic-bezier(.22, .8, .26, 1), filter .3s ease, box-shadow .3s ease; }

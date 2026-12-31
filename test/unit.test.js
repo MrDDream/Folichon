@@ -8,7 +8,7 @@ import { createAuth } from '../src/auth.js';
 import { createImageSizer } from '../src/images.js';
 import { createStore } from '../src/store.js';
 import { structuredData, visibleContent } from '../src/seo.js';
-import { sectionGroups, siteLayout } from '../src/layout.js';
+import { sectionGroups, siteLayout, stepGroups, stepKind } from '../src/layout.js';
 import { createHistory } from '../public/js/history.js';
 import { isNewer, releaseUrl } from '../src/version.js';
 import {
@@ -534,7 +534,9 @@ test('disposition : valeurs inconnues ignorées, sections complétées et sans d
   const normal = siteLayout({});
   assert.equal(normal.radius, 'soft');
   assert.equal(normal.projects, 'rows');
-  assert.equal(normal.reveal, true);
+  assert.equal(normal.reveal, 'up');
+  assert.equal(siteLayout({ layout: { reveal: true } }).reveal, 'up'); // case à cocher d'avant la 0.8.0
+  assert.equal(siteLayout({ layout: { reveal: false } }).reveal, 'none');
   assert.deepEqual(normal.sections, ['projets', 'parcours', 'competences']);
   for (const layout of [null, 'x', [], { radius: '"><script>', projects: 3, order: 'projets', hidden: {} }]) {
     assert.deepEqual(siteLayout({ layout }), normal);
@@ -557,6 +559,38 @@ test('section masquée : son contenu ne sort pas du serveur', () => {
   });
   assert.deepEqual(shown.skills, []);
   assert.equal(shown.projects.length, 1);
+});
+
+test('blocs masqués : chiffres clés, mini projets et contact ne sortent pas du serveur', () => {
+  const content = {
+    stats: [{ value: 1 }],
+    projects: [{ name: 'A' }],
+    miniProjects: [{ name: 'B' }],
+    contact: { email: 'a@b.fr' }
+  };
+  const shown = visibleContent({ ...content, layout: { hidden: ['chiffres', 'minis', 'contact'] } });
+  assert.deepEqual([shown.stats, shown.miniProjects, shown.contact], [[], [], {}]);
+  assert.equal(shown.projects.length, 1);
+  assert.deepEqual(visibleContent(content).contact, content.contact);
+});
+
+test('parcours : type choisi, sinon deviné', () => {
+  const kind = (title, org = '') => stepKind({ title, org });
+  for (const title of ['Master informatique', 'BTS SIO', 'Diplôme d’ingénieur', 'Certification AWS'])
+    assert.equal(kind(title), 'study', title);
+  for (const title of ['Scrum Master', 'Développeur', 'Chargé de formation', 'Webmaster'])
+    assert.equal(kind(title), 'work', title);
+  assert.equal(kind('Informatique', 'Université de Lyon'), 'study');
+  assert.equal(stepKind({ title: 'Professeur', org: 'Lycée', kind: 'work' }), 'work');
+  const groups = stepGroups([{ title: 'BTS' }, { title: 'Dev' }]);
+  assert.deepEqual(
+    groups.map((g) => [g.kind, g.steps[0].index]),
+    [
+      ['work', 1],
+      ['study', 0]
+    ]
+  );
+  assert.deepEqual(stepGroups([]), []);
 });
 
 test('annuler / rétablir : retour exact, et une nouvelle modification efface « rétablir »', () => {

@@ -16,7 +16,7 @@ import { updateInfo } from './version.js';
 import { downloadImage, fetchRepo, isSvg, RepoError, svgToPng } from './repo.js';
 import { createZip, readZip, ZipError } from './zip.js';
 import * as helpers from './helpers.js';
-import { sectionGroups, siteLayout } from './layout.js';
+import { sectionGroups, siteLayout, stepGroups } from './layout.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -149,7 +149,7 @@ function pageData(req, content) {
   const pageUrl = `${siteUrl(req)}/`;
   return {
     c: content,
-    h: { ...helpers, sectionGroups },
+    h: { ...helpers, sectionGroups, stepGroups },
     layout: siteLayout(content),
     imageSize,
     pageUrl,
@@ -183,7 +183,7 @@ let shareCardCache = { key: '', png: null };
 app.get('/share-card.png', (req, res) => {
   const key = store.revision();
   if (shareCardCache.key !== key) {
-    const c = store.read();
+    const c = visibleContent(store.read());
     const p = c.profile || {};
     const accent = helpers.color(c.site?.accent, '#4F3BF5');
     const png = renderCard({

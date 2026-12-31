@@ -13,7 +13,7 @@
   // width/height lus dans le fichier : la place de l'image est réservée avant son chargement.
   const dims = (src) => { const size = imageSize(src); return size ? ` width="${size.width}" height="${size.height}"` : ''; };
 %><!doctype html>
-<html lang="<%= c.site?.lang || 'fr' %>" data-style="<%= h.siteTheme(c.site?.theme) %>" data-radius="<%= layout.radius %>" data-density="<%= layout.density %>" data-menu="<%= layout.menu %>" data-hero="<%= layout.hero %>" data-projects="<%= layout.projects %>"<% if (layout.reveal) { %> data-reveal<% } %>>
+<html lang="<%= c.site?.lang || 'fr' %>" data-style="<%= h.siteTheme(c.site?.theme) %>" data-radius="<%= layout.radius %>" data-density="<%= layout.density %>" data-menu="<%= layout.menu %>" data-hero="<%= layout.hero %>" data-projects="<%= layout.projects %>" data-hover="<%= layout.hover %>"<% if (layout.reveal !== 'none') { %> data-reveal="<%= layout.reveal %>"<% } %>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -47,7 +47,7 @@
 <% const menu = [
   ['accueil', nav.home || L.home],
   ...layout.sections.map((id) => [id, { projets: nav.projects || L.projects, parcours: nav.timeline || L.timeline, competences: nav.skills || L.skills }[id]]),
-  ['contact', nav.contact || L.contact]
+  ...(layout.contact ? [['contact', nav.contact || L.contact]] : [])
 ];
   // Une ancre par grand projet, pour le sous-menu (#projet-papote…), sans doublon.
   const projectIds = [];
@@ -132,7 +132,7 @@
   <% } %>
   <% }) %>
 
-  <% const ct = c.contact || {}; const mail = h.text(ct.email).trim(); %>
+  <% if (layout.contact) { const ct = c.contact || {}; const mail = h.text(ct.email).trim(); %>
   <section id="contact" class="contact" aria-labelledby="titre-contact">
     <p class="kicker mono"><%= ct.kicker %></p>
     <h2 id="titre-contact" class="display"><%= ct.title %></h2>
@@ -149,6 +149,7 @@
       <% } %>
     </div>
   </section>
+  <% } %>
 
   <footer class="site-footer">
     <p><%= c.footer?.left %></p>

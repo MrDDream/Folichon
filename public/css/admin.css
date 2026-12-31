@@ -385,3 +385,30 @@ input[role="switch"]:checked::before { transform: translateX(16px); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* Blocs masqués, et vignettes des animations (rejouées au survol ou au clavier) */
+.nav-off { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--card-2); color: var(--muted); font-size: 12px; font-weight: 600; }
+.nav-off + .nav-count { margin-left: 6px; }
+.section-row.is-fixed { padding-left: 40px; }
+[data-demo] rect { transform-box: fill-box; transform-origin: 50% 100%; }
+[data-demo] rect:nth-child(2) { --wait: .09s; --from: 14px; }
+[data-demo] rect:nth-child(3) { --wait: .18s; }
+[data-demo^="reveal-"]:is(:hover, :focus-within) rect { animation: .7s cubic-bezier(.2, .8, .3, 1) var(--wait, 0s) backwards; }
+[data-demo="reveal-up"]:is(:hover, :focus-within) rect { animation-name: demo-up; }
+[data-demo="reveal-fade"]:is(:hover, :focus-within) rect { animation-name: demo-fade; }
+[data-demo="reveal-side"]:is(:hover, :focus-within) rect { animation-name: demo-side; }
+[data-demo="reveal-zoom"]:is(:hover, :focus-within) rect { animation-name: demo-zoom; transform-origin: 50% 50%; }
+[data-demo="reveal-flip"]:is(:hover, :focus-within) rect { animation-name: demo-flip; }
+[data-demo="reveal-blur"]:is(:hover, :focus-within) rect { animation-name: demo-blur; }
+[data-demo="reveal-bounce"]:is(:hover, :focus-within) rect { animation-name: demo-up; animation-timing-function: cubic-bezier(.3, 1.9, .5, 1); }
+[data-demo^="hover-"] rect { transition: transform .3s ease, filter .3s ease; }
+[data-demo="hover-lift"]:hover rect:nth-child(2) { transform: translateY(-4px); }
+[data-demo="hover-grow"]:hover rect:nth-child(2) { transform: scale(1.12); }
+[data-demo="hover-glow"]:hover rect:nth-child(2) { filter: drop-shadow(0 0 3px var(--accent)); }
+@keyframes demo-up { from { opacity: 0; transform: translateY(10px); } }
+@keyframes demo-fade { from { opacity: 0; } }
+@keyframes demo-side { from { opacity: 0; transform: translateX(var(--from, -14px)); } }
+@keyframes demo-zoom { from { opacity: 0; transform: scale(.5); } }
+@keyframes demo-flip { from { opacity: 0; transform: scaleY(.3); } }
+@keyframes demo-blur { from { opacity: 0; filter: blur(4px); } }
+@media (prefers-reduced-motion: reduce) { [data-demo] rect { animation: none !important; transition: none; } }

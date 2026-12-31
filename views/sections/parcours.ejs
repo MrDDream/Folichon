@@ -1,3 +1,6 @@
+<%# Étapes à la suite, ou groupées en Expériences et Formation (layout.timeline). %>
+<% const grouped = layout.timeline !== 'list';
+  const groups = grouped ? h.stepGroups(c.timeline) : [{ kind: '', steps: h.list(c.timeline).map((step, index) => ({ step, index })) }]; %>
     <section id="parcours" class="card card-white" aria-labelledby="titre-parcours">
       <div class="section-head" style="padding: 0">
         <div>
@@ -5,16 +8,25 @@
           <h2 id="titre-parcours" class="card-title display"><%= c.timelineSection?.title %></h2>
         </div>
       </div>
+      <div class="tl-groups tl-<%= layout.timeline %>">
+      <% groups.forEach(({ kind, steps }) => { %>
+      <div class="tl-group">
+      <% if (kind) { %><h3 class="tl-head display"><%= L[kind] %></h3><% } %>
       <ol class="timeline">
-        <% h.list(c.timeline).forEach(t => { %>
-        <li>
+        <% steps.forEach(({ step: t, index }) => { const tasks = h.bulletLines(t.description); const fold = layout.timeline === 'fold' && tasks.length > 0; %>
+        <li data-index="<%= index %>"<% if (fold) { %> class="is-fold"<% } %>>
+          <% if (fold) { %><details><summary><% } %>
           <span class="dot" style="<%= h.color(t.dot) ? `--dot:${h.color(t.dot)}` : '' %>"></span>
           <% if (t.period) { %><span class="t-period mono"><%= t.period %></span><% } %>
           <span class="t-title display"><%= t.title %></span>
           <% if (t.org) { %><span class="t-org"><%= t.org %></span><% } %>
-          <% const tasks = h.bulletLines(t.description); %>
+          <% if (fold) { %></summary><% } %>
           <% if (tasks.length) { %><ul class="t-tasks"><% tasks.forEach(task => { %><li><%= task %></li><% }) %></ul><% } %>
+          <% if (fold) { %></details><% } %>
         </li>
         <% }) %>
       </ol>
+      </div>
+      <% }) %>
+      </div>
     </section>

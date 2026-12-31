@@ -39,20 +39,20 @@ Folichon is a single page that tells your story (who you are, what you build, wh
 
 ## ✨ What it does
 
-|                                   |                                                                                                                                                                   |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🧑‍💻 **A page that looks like you** | Introduction with photo, key figures, big project cards with their own colours and screenshots, small projects, experience timeline, skills and contact.          |
-| ✏️ **Built-in editor**            | Every text, link, colour and image is editable from the browser, with lists you reorder, undo on delete and a guard against overwriting a newer version.          |
-| 🖌️ **Matching colours**           | For each project, colours suggested from its images and logo, different from its neighbours, with readable text. Warnings when a choice doesn't work.             |
-| 👀 **Live preview**               | The page next to the form while you type, hidden drafts included, and the last 20 versions one click away.                                                        |
-| 🔐 **Secured**                    | Admin at a secret address, password **and** two-factor authentication, limited attempts, revocable sessions, strict security headers.                             |
-| 🌗 **Light and dark**             | Follows the system, with a switch on the page and in the editor.                                                                                                  |
-| 🎨 **7 themes, your fonts**       | Folichon, Magazine, Terminal, Retro, Neon, Pop or Plain CV: each changes the layout, not just the colours. Pick a font for headings and body, or upload your own. |
-| 📐 **Your layout**                | Projects one per row, in a grid, mosaic, carousel or expandable list; four introductions; menu, corners, spacing and section order to choose, in all 7 themes.    |
-| 📱 **Mobile first**               | Sticky menu, compact layout, the phone's own share sheet.                                                                                                         |
-| 🔗 **Share preview**              | Links shared on WhatsApp, LinkedIn or Discord show a card drawn like the top of your page: name, photo, headline and key figures.                                 |
-| 🌍 **French and English**         | The page and the editor speak both.                                                                                                                               |
-| 🪶 **Light**                      | One container, no database, no external resource: fonts are served by the site, images are WebP.                                                                  |
+|                                   |                                                                                                                                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🧑‍💻 **A page that looks like you** | Introduction with photo, key figures, big project cards with their own colours and screenshots, small projects, experience timeline, skills and contact.                                            |
+| ✏️ **Built-in editor**            | Every text, link, colour and image is editable from the browser, with lists you reorder, undo on delete and a guard against overwriting a newer version.                                            |
+| 🖌️ **Matching colours**           | For each project, colours suggested from its images and logo, different from its neighbours, with readable text. Warnings when a choice doesn't work.                                               |
+| 👀 **Live preview**               | The page next to the form while you type, hidden drafts included, and the last 20 versions one click away.                                                                                          |
+| 🔐 **Secured**                    | Admin at a secret address, password **and** two-factor authentication, limited attempts, revocable sessions, strict security headers.                                                               |
+| 🌗 **Light and dark**             | Follows the system, with a switch on the page and in the editor.                                                                                                                                    |
+| 🎨 **7 themes, your fonts**       | Folichon, Magazine, Terminal, Retro, Neon, Pop or Plain CV: each changes the layout, not just the colours. Pick a font for headings and body, or upload your own.                                   |
+| 📐 **Your layout**                | Projects one per row, in a grid, mosaic, carousel or expandable list; four introductions; menu, corners, spacing, animations and section order to choose, any block can be hidden, in all 7 themes. |
+| 📱 **Mobile first**               | Sticky menu, compact layout, the phone's own share sheet.                                                                                                                                           |
+| 🔗 **Share preview**              | Links shared on WhatsApp, LinkedIn or Discord show a card drawn like the top of your page: name, photo, headline and key figures.                                                                   |
+| 🌍 **French and English**         | The page and the editor speak both.                                                                                                                                                                 |
+| 🪶 **Light**                      | One container, no database, no external resource: fonts are served by the site, images are WebP.                                                                                                    |
 
 ## 📸 Screenshots
 

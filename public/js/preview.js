@@ -37,7 +37,7 @@ export function setupPreview({ button, panel, load, target }) {
     const key = `${selector}/${index}`;
     if (!open || !doc?.body || !selector || key === shown) return;
     const found = doc.querySelectorAll(selector);
-    const node = found[index] || found[0];
+    const node = [...found].find((n) => n.dataset.index === String(index)) || found[index] || found[0];
     if (!node) return;
     shown = key;
     // Projet replié dans la liste, ou hors champ dans le carrousel.
@@ -47,6 +47,19 @@ export function setupPreview({ button, panel, load, target }) {
       node.parentElement.scrollLeft = node.offsetLeft - node.parentElement.offsetLeft;
     }
     frame.contentWindow.scrollTo({ top: node.getBoundingClientRect().top + frame.contentWindow.scrollY - 24 });
+  }
+
+  // Les scripts de la page ne tournent pas ici : l'apparition choisie est rejouée sur les projets.
+  function replay(doc) {
+    if (!doc.documentElement.dataset.reveal || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const blocks = doc.querySelectorAll('.project, .mini');
+    if (!blocks.length) return;
+    frame.contentWindow.scrollTo({ top: blocks[0].getBoundingClientRect().top + frame.contentWindow.scrollY - 60 });
+    blocks.forEach((block, i) => {
+      block.style.setProperty('--wait', `${Math.min(i, 5) * 90}ms`);
+      block.classList.add('to-reveal', 'is-in');
+      setTimeout(() => block.classList.remove('to-reveal', 'is-in'), 1400);
+    });
   }
 
   async function update() {
@@ -73,6 +86,7 @@ export function setupPreview({ button, panel, load, target }) {
     if (head === style && doc?.body) {
       const top = frame.contentWindow.scrollY;
       const from = page.documentElement;
+      const moved = doc.documentElement.dataset.reveal !== from.dataset.reveal;
       // Réglages posés sur <html> : langue, disposition…
       for (const attribute of [...doc.documentElement.attributes]) {
         if (!from.hasAttribute(attribute.name)) doc.documentElement.removeAttribute(attribute.name);
@@ -88,6 +102,7 @@ export function setupPreview({ button, panel, load, target }) {
       if (list) doc.querySelector('.project-list').scrollLeft = list;
       frame.contentWindow.scrollTo({ top });
       follow();
+      if (moved) replay(doc);
     } else {
       head = style;
       shown = '';

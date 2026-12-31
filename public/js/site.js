@@ -322,16 +322,20 @@ function showProject(section) {
 }
 if (location.hash.startsWith('#projet-')) showProject(document.getElementById(location.hash.slice(1)));
 
-// Apparition en fondu des blocs situés plus bas que l'écran. Sans JavaScript, ou si le système
+// Apparition des blocs situés plus bas que l'écran. Sans JavaScript, ou si le système
 // demande moins d'animations, tout est visible d'emblée.
 if ('reveal' in document.documentElement.dataset && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const observer = new IntersectionObserver(
     (entries) => {
+      // Les blocs qui arrivent ensemble se suivent en cascade.
+      let rank = 0;
       for (const { isIntersecting, target } of entries) {
         if (!isIntersecting) continue;
+        const wait = Math.min(rank++, 5) * 90;
+        target.style.setProperty('--wait', `${wait}ms`);
         target.classList.add('is-in');
         observer.unobserve(target);
-        setTimeout(() => target.classList.remove('to-reveal', 'is-in'), 800);
+        setTimeout(() => target.classList.remove('to-reveal', 'is-in'), 800 + wait);
       }
     },
     { rootMargin: '0px 0px -6% 0px' }

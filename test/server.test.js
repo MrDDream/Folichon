@@ -513,6 +513,12 @@ test('disposition : réglages, ordre et sections masquées sur la page publique'
   assert.ok(html.indexOf('id="competences"') < html.indexOf('id="projets"'));
   assert.doesNotMatch(html, /id="parcours"|href="#parcours"/);
   assert.doesNotMatch(await page({ hidden: ['projets'] }), /id="projets"|href="#projets"|project-list/);
+  const bare = await page({ hidden: ['contact', 'chiffres', 'minis'], reveal: 'zoom' });
+  assert.doesNotMatch(bare, /id="contact"|href="#contact"|class="stats"|class="minis"|data-mail/);
+  assert.match(bare, /data-reveal="zoom"/);
+  for (const timeline of ['columns', 'rows', 'cards', 'fold']) {
+    assert.match(await page({ timeline }), new RegExp(`tl-${timeline}"[\\s\\S]*tl-head`));
+  }
   await page(undefined);
 });
 

@@ -1,4 +1,4 @@
-    <% if (h.list(c.stats).length) { %>
+    <% if (layout.stats && h.list(c.stats).length) { %>
     <div class="stats">
       <% h.list(c.stats).forEach(s => { %>
       <div class="stat" style="background: <%= h.color(s.bg, accent) %>; color: <%= h.color(s.text, '#FFFFFF') %>">
