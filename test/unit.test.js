@@ -7,7 +7,9 @@ import * as h from '../src/helpers.js';
 import { createAuth } from '../src/auth.js';
 import { createImageSizer } from '../src/images.js';
 import { createStore } from '../src/store.js';
-import { structuredData } from '../src/seo.js';
+import { structuredData, visibleContent } from '../src/seo.js';
+import { sectionGroups, siteLayout } from '../src/layout.js';
+import { createHistory } from '../public/js/history.js';
 import { isNewer, releaseUrl } from '../src/version.js';
 import {
   MIN_NEIGHBOUR_DISTANCE,
@@ -526,4 +528,51 @@ test('données structurées : un texte ne peut pas refermer la balise script', (
   );
   assert.ok(!json.includes('<'));
   assert.deepEqual(JSON.parse(json).mainEntity.sameAs, ['https://x.fr']);
+});
+
+test('disposition : valeurs inconnues ignorées, sections complétées et sans doublon', () => {
+  const normal = siteLayout({});
+  assert.equal(normal.radius, 'soft');
+  assert.equal(normal.projects, 'rows');
+  assert.equal(normal.reveal, true);
+  assert.deepEqual(normal.sections, ['projets', 'parcours', 'competences']);
+  for (const layout of [null, 'x', [], { radius: '"><script>', projects: 3, order: 'projets', hidden: {} }]) {
+    assert.deepEqual(siteLayout({ layout }), normal);
+  }
+  const custom = siteLayout({ layout: { order: ['competences', 'inconnue', 'competences'], hidden: ['parcours'] } });
+  assert.deepEqual(custom.sections, ['competences', 'projets']);
+});
+
+test('disposition : Parcours et Compétences partagent un cadre seulement s’ils se suivent', () => {
+  assert.deepEqual(sectionGroups(['projets', 'parcours', 'competences']), [['projets'], ['parcours', 'competences']]);
+  assert.deepEqual(sectionGroups(['parcours', 'projets', 'competences']), [['parcours'], ['projets'], ['competences']]);
+  assert.deepEqual(sectionGroups([]), []);
+});
+
+test('section masquée : son contenu ne sort pas du serveur', () => {
+  const shown = visibleContent({
+    skills: [{ items: ['Go'] }],
+    projects: [{ name: 'A' }],
+    layout: { hidden: ['competences'] }
+  });
+  assert.deepEqual(shown.skills, []);
+  assert.equal(shown.projects.length, 1);
+});
+
+test('annuler / rétablir : retour exact, et une nouvelle modification efface « rétablir »', () => {
+  let content = { n: 0 };
+  const history = createHistory({ read: () => content, restore: (c) => (content = c), changed: () => {} });
+  history.start();
+  history.undo();
+  assert.deepEqual(content, { n: 0 });
+  content = { n: 1 };
+  history.undo(); // la modification en cours est prise en compte
+  assert.deepEqual(content, { n: 0 });
+  history.redo();
+  assert.deepEqual(content, { n: 1 });
+  history.undo();
+  content = { n: 2 };
+  history.redo();
+  assert.deepEqual(content, { n: 2 });
+  assert.equal(history.canRedo(), false);
 });

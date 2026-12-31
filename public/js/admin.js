@@ -6,6 +6,8 @@ import { setupControls } from './controls.js';
 import { lighten } from './images.js';
 import { analyzePixels, contrast, isColor, leavesHalo, suggestMiniThemes, suggestThemes } from './palette.js';
 import { setupPreview } from './preview.js';
+import { createHistory } from './history.js';
+import { sortable } from './sortable.js';
 
 const body = document.body;
 const BASE = body.dataset.base;
@@ -36,6 +38,8 @@ const platforms = (label, o = {}) => ({ kind: 'platforms', label, ...o });
 const repoImport = (label, o = {}) => ({ kind: 'repoImport', label, ...o });
 const techList = (label, o = {}) => ({ kind: 'techs', label, ...o });
 const repoImages = (label, o = {}) => ({ kind: 'repoImages', label, ...o });
+const choices = (label, options, o = {}) => ({ kind: 'choices', label, options, ...o });
+const sectionOrder = (label, o = {}) => ({ kind: 'sectionOrder', label, ...o });
 const palettes = (label, o = {}) => ({ kind: 'palettes', label, ...o });
 
 // Thèmes de la page publique (même liste que siteThemes dans src/helpers.js).
@@ -212,69 +216,93 @@ const SECTIONS = [
       [
         'projects',
         list(
-          'Grands projets (un par ligne)',
-          group('', [
-            hiddenField,
-            ['name', text('Nom')],
-            [
-              'logo',
-              repoImages('Logo', {
-                single: true,
-                accept: 'image/*',
-                help: 'Affiché devant le nom. Une image carrée (PNG, WebP…) de préférence.'
-              })
-            ],
-            ['platforms', platforms('Plateformes', { help: 'Affichées avec leur logo au-dessus du nom.' })],
-            ['tagline', text('Accroche')],
-            ['description', area('Description')],
-            ['bullets', lines('Points forts (un par ligne)')],
-            [
-              'stack',
-              techList('Technologies', {
-                help: 'Entrée ou virgule pour ajouter. Les technologies connues ont leur logo ; les autres restent en pastille simple.'
-              })
-            ],
-            ['codeUrl', text('Lien « Voir le code »')],
-            ['siteUrl', text('Lien « Site du projet »')],
-            [
-              'imageSide',
-              select('Côté des images', [
-                ['right', 'À droite'],
-                ['left', 'À gauche']
-              ])
-            ],
-            [
-              'media',
-              group('Visuels', [
+          'Grands projets',
+          group('', [hiddenField], {
+            tabs: [
+              [
+                'Texte',
                 [
-                  'type',
-                  select('Présentation', [
-                    ['phones', 'Écrans de téléphone (1 ou 2)'],
-                    ['browser', 'Fenêtre de navigateur'],
-                    ['wide', 'Grande image fondue dans le fond']
-                  ])
-                ],
-                ['framed', bool('Cadre blanc incliné autour des écrans (si les captures n’ont pas déjà de cadre)')],
-                ['browserUrl', text('Adresse affichée dans la fenêtre')],
+                  ['name', text('Nom')],
+                  ['tagline', text('Accroche')],
+                  ['description', area('Description')],
+                  ['bullets', lines('Points forts (un par ligne)')],
+                  ['platforms', platforms('Plateformes', { help: 'Affichées avec leur logo au-dessus du nom.' })],
+                  [
+                    'stack',
+                    techList('Technologies', {
+                      help: 'Entrée ou virgule pour ajouter. Les technologies connues ont leur logo ; les autres restent en pastille simple.'
+                    })
+                  ]
+                ]
+              ],
+              [
+                'Visuels',
                 [
-                  'images',
-                  list('Images', image('', { describe: true }), {
-                    addLabel: 'une image',
-                    add: () => '',
-                    title: (it, i) => t('Image {n}', { n: i + 1 })
-                  })
-                ],
-                ['images', repoImages('Images du dépôt')]
-              ])
-            ],
-            [
-              'theme',
-              palettes('Couleurs proposées', {
-                help: 'D’après les images et le logo du projet, sans reprendre les couleurs des projets voisins. Les textes restent lisibles sur chaque fond.'
-              })
-            ],
-            ['theme', theme]
-          ]),
+                  [
+                    'logo',
+                    repoImages('Logo', {
+                      single: true,
+                      accept: 'image/*',
+                      help: 'Affiché devant le nom. Une image carrée (PNG, WebP…) de préférence.'
+                    })
+                  ],
+                  [
+                    'imageSide',
+                    select('Côté des images', [
+                      ['right', 'À droite'],
+                      ['left', 'À gauche']
+                    ])
+                  ],
+                  [
+                    'media',
+                    group('Visuels', [
+                      [
+                        'type',
+                        select('Présentation', [
+                          ['phones', 'Écrans de téléphone (1 ou 2)'],
+                          ['browser', 'Fenêtre de navigateur'],
+                          ['wide', 'Grande image fondue dans le fond']
+                        ])
+                      ],
+                      [
+                        'framed',
+                        bool('Cadre blanc incliné autour des écrans (si les captures n’ont pas déjà de cadre)')
+                      ],
+                      ['browserUrl', text('Adresse affichée dans la fenêtre')],
+                      [
+                        'images',
+                        list('Images', image('', { describe: true }), {
+                          addLabel: 'une image',
+                          add: () => '',
+                          title: (it, i) => t('Image {n}', { n: i + 1 })
+                        })
+                      ],
+                      ['images', repoImages('Images du dépôt')]
+                    ])
+                  ]
+                ]
+              ],
+              [
+                'Liens',
+                [
+                  ['codeUrl', text('Lien « Voir le code »')],
+                  ['siteUrl', text('Lien « Site du projet »')]
+                ]
+              ],
+              [
+                'Couleurs',
+                [
+                  [
+                    'theme',
+                    palettes('Couleurs proposées', {
+                      help: 'D’après les images et le logo du projet, sans reprendre les couleurs des projets voisins. Les textes restent lisibles sur chaque fond.'
+                    })
+                  ],
+                  ['theme', theme]
+                ]
+              ]
+            ]
+          }),
           { title: draftTitle, addLabel: 'un projet', add: () => newProject() }
         )
       ]
@@ -476,6 +504,244 @@ const SECTIONS = [
     ]
   },
   {
+    id: 'disposition',
+    title: 'Disposition',
+    group: 'design',
+    fields: [
+      [
+        'layout',
+        group('', [
+          [
+            'projects',
+            choices('Grands projets', [
+              [
+                'rows',
+                'Un par ligne',
+                [
+                  [4, 4, 52, 15],
+                  [8, 8, 16, 2, 'ink'],
+                  [8, 12, 12, 2, 'line'],
+                  [34, 7, 18, 9, 'accent'],
+                  [4, 22, 52, 15],
+                  [8, 25, 18, 9, 'accent'],
+                  [34, 26, 16, 2, 'ink'],
+                  [34, 30, 12, 2, 'line']
+                ]
+              ],
+              [
+                'grid',
+                'Grille',
+                [
+                  [4, 4, 25, 32],
+                  [7, 7, 19, 14, 'accent'],
+                  [7, 25, 14, 2, 'ink'],
+                  [7, 29, 10, 2, 'line'],
+                  [31, 4, 25, 32],
+                  [34, 7, 19, 14, 'accent'],
+                  [34, 25, 14, 2, 'ink'],
+                  [34, 29, 10, 2, 'line']
+                ]
+              ],
+              [
+                'mosaic',
+                'Mosaïque',
+                [
+                  [4, 3, 52, 15],
+                  [8, 7, 16, 2, 'ink'],
+                  [8, 11, 12, 2, 'line'],
+                  [32, 6, 21, 9, 'accent'],
+                  [4, 20, 25, 17],
+                  [7, 23, 19, 7, 'accent'],
+                  [7, 32, 12, 2, 'ink'],
+                  [31, 20, 25, 17],
+                  [34, 23, 19, 7, 'accent'],
+                  [34, 32, 12, 2, 'ink']
+                ]
+              ],
+              [
+                'carousel',
+                'Carrousel',
+                [
+                  [4, 6, 30, 28],
+                  [7, 9, 24, 12, 'accent'],
+                  [7, 25, 14, 2, 'ink'],
+                  [7, 29, 10, 2, 'line'],
+                  [37, 6, 23, 28],
+                  [40, 9, 20, 12, 'accent'],
+                  [40, 25, 14, 2, 'ink']
+                ]
+              ],
+              [
+                'list',
+                'Liste à déplier',
+                [
+                  [4, 4, 52, 7],
+                  [8, 7, 14, 2, 'ink'],
+                  [4, 13, 52, 14],
+                  [8, 16, 14, 2, 'ink'],
+                  [8, 20, 10, 2, 'line'],
+                  [34, 15, 19, 10, 'accent'],
+                  [4, 29, 52, 7],
+                  [8, 32, 14, 2, 'ink']
+                ]
+              ]
+            ])
+          ],
+          [
+            'hero',
+            choices('Haut de page', [
+              [
+                'right',
+                'Photo à droite',
+                [
+                  [4, 6, 52, 28],
+                  [9, 13, 20, 4, 'ink'],
+                  [9, 20, 16, 2, 'line'],
+                  [9, 25, 10, 4, 'accent'],
+                  [37, 12, 14, 14, 'photo']
+                ]
+              ],
+              [
+                'left',
+                'Photo à gauche',
+                [
+                  [4, 6, 52, 28],
+                  [9, 12, 14, 14, 'photo'],
+                  [30, 13, 20, 4, 'ink'],
+                  [30, 20, 16, 2, 'line'],
+                  [30, 25, 10, 4, 'accent']
+                ]
+              ],
+              [
+                'center',
+                'Centré',
+                [
+                  [4, 3, 52, 34],
+                  [24, 6, 12, 12, 'photo'],
+                  [18, 21, 24, 4, 'ink'],
+                  [21, 27, 18, 2, 'line'],
+                  [25, 31, 10, 3, 'accent']
+                ]
+              ],
+              [
+                'compact',
+                'Compact',
+                [
+                  [4, 6, 52, 14],
+                  [8, 9, 8, 8, 'photo'],
+                  [20, 9, 18, 3, 'ink'],
+                  [20, 14, 14, 2, 'line'],
+                  [4, 23, 52, 14],
+                  [36, 26, 16, 8, 'accent']
+                ]
+              ]
+            ])
+          ],
+          ['heroStats', bool('Chiffres clés dans le bloc du haut de page')],
+          [
+            'menu',
+            choices(
+              'Menu',
+              [
+                [
+                  'side',
+                  'Sur le côté',
+                  [
+                    [14, 4, 42, 32],
+                    [5, 13, 3, 3, 'photo'],
+                    [5, 19, 3, 3, 'accent'],
+                    [5, 25, 3, 3, 'photo']
+                  ]
+                ],
+                [
+                  'top',
+                  'Barre en haut',
+                  [
+                    [4, 11, 52, 26],
+                    [14, 4, 8, 3, 'accent'],
+                    [26, 4, 8, 3, 'line'],
+                    [38, 4, 8, 3, 'line']
+                  ]
+                ],
+                ['none', 'Aucun', [[4, 4, 52, 32]]]
+              ],
+              { help: 'Le menu sur le côté demande un grand écran ; ailleurs, il devient une barre en haut.' }
+            )
+          ]
+        ])
+      ],
+      [
+        'layout',
+        sectionOrder('Ordre des sections', { help: 'Le haut de page reste en premier et le contact en dernier.' })
+      ],
+      [
+        'layout',
+        group('Formes et espaces', [
+          [
+            'radius',
+            choices(
+              'Arrondis',
+              [
+                [
+                  'square',
+                  'Droit',
+                  [
+                    [6, 6, 48, 28],
+                    [12, 20, 22, 8, 'accent', 1]
+                  ],
+                  2
+                ],
+                [
+                  'soft',
+                  'Doux',
+                  [
+                    [6, 6, 48, 28],
+                    [12, 20, 22, 8, 'accent', 3]
+                  ],
+                  5
+                ],
+                [
+                  'round',
+                  'Rond',
+                  [
+                    [6, 6, 48, 28],
+                    [12, 20, 22, 8, 'accent', 4]
+                  ],
+                  10
+                ]
+              ],
+              { fallback: 'soft' }
+            )
+          ],
+          [
+            'density',
+            choices('Espacement', [
+              [
+                'airy',
+                'Aéré',
+                [
+                  [4, 3, 52, 14],
+                  [4, 23, 52, 14]
+                ]
+              ],
+              [
+                'compact',
+                'Compact',
+                [
+                  [4, 3, 52, 10],
+                  [4, 15, 52, 10],
+                  [4, 27, 52, 10]
+                ]
+              ]
+            ])
+          ],
+          ['duo', bool('Parcours et Compétences côte à côte sur grand écran, quand ils se suivent')],
+          ['reveal', bool('Apparition en fondu des blocs au défilement', { default: true })]
+        ])
+      ]
+    ]
+  },
+  {
     id: 'apparence',
     title: 'Apparence',
     group: 'design',
@@ -573,6 +839,44 @@ function newProject() {
 // Liste comptée dans le menu, pour les sections qui en ont une.
 const SECTION_COUNTS = { projets: 'projects', mini: 'miniProjects', parcours: 'timeline', competences: 'skills' };
 
+// ---------- Annuler / Rétablir ----------
+let savedContent = ''; // dernier contenu enregistré, pour savoir si l'on y est revenu
+const history = createHistory({
+  read: () => content,
+  restore: (before) => {
+    const focused = document.activeElement?.id;
+    content = before;
+    edits += 1;
+    $toast.hidden = true; // son « Annuler » viserait un contenu qui n'est plus affiché
+    render();
+    if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+    preview.changed();
+    if (JSON.stringify(content) === savedContent) {
+      markClean();
+      setStatus('Tout est enregistré', 'ok');
+    } else {
+      dirty = true;
+      $save.disabled = false;
+      document.title = `• ${pageTitle()}`;
+      setStatus('Modifications non enregistrées', 'warn');
+    }
+  },
+  changed: () => {
+    for (const node of document.querySelectorAll('[data-undo]')) node.disabled = !history.canUndo();
+    for (const node of document.querySelectorAll('[data-redo]')) node.disabled = !history.canRedo();
+  }
+});
+for (const node of document.querySelectorAll('[data-undo]')) node.addEventListener('click', () => history.undo());
+for (const node of document.querySelectorAll('[data-redo]')) node.addEventListener('click', () => history.redo());
+document.addEventListener('keydown', (e) => {
+  if (!content || !(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('dialog[open]')) return;
+  const key = e.key.toLowerCase();
+  if (key !== 'z' && key !== 'y') return;
+  e.preventDefault();
+  if (key === 'y' || e.shiftKey) history.redo();
+  else history.undo();
+});
+
 // ---------- Aperçu en direct ----------
 // Bloc de la page publique qui correspond à chaque section de l'éditeur.
 const PREVIEW_TARGETS = {
@@ -632,6 +936,7 @@ function markDirty() {
   setStatus('Modifications non enregistrées', 'warn');
   scheduleChecks();
   preview.changed();
+  history.edited();
 }
 
 function markClean() {
@@ -748,7 +1053,7 @@ function showSection(id) {
   } catch {
     /* stockage indisponible : on reste sur la section pendant cette visite */
   }
-  history.replaceState(null, '', `#s-${id}`);
+  window.history.replaceState(null, '', `#s-${id}`);
   for (const panel of $editor.children) panel.hidden = panel.dataset.section !== id;
   renderNav();
   editing = -1;
@@ -790,6 +1095,7 @@ function renderNode(sch, parent, key, path) {
       const obj = parent[key];
       const inner = sch.fields.map(([k, s]) => renderNode(s, obj, k, `${path}.${k}`));
       const box = el('div', { class: sch.grid ? 'grid' : 'stack' }, inner);
+      if (sch.tabs) box.append(...renderTabs(sch.tabs, obj, path));
       if (sch.help) box.prepend(el('small', { class: 'help' }, t(sch.help)));
       if (sch.contrast) box.append(renderContrast(sch, obj));
       return sch.label ? el('fieldset', {}, el('legend', {}, t(sch.label)), box) : box;
@@ -842,6 +1148,7 @@ function renderNode(sch, parent, key, path) {
         }
       });
       const fid = (input.id = id());
+      input.setAttribute('role', 'switch');
       return el('div', { class: 'field check' }, input, el('label', { for: fid }, t(sch.label)));
     }
     case 'select': {
@@ -868,6 +1175,11 @@ function renderNode(sch, parent, key, path) {
       return renderFont(sch, parent, key);
     case 'platforms':
       return renderPlatforms(sch, parent, key);
+    case 'choices':
+      return renderChoices(sch, parent, key);
+    case 'sectionOrder':
+      if (!value || typeof value !== 'object') parent[key] = {};
+      return renderSectionOrder(sch, parent[key]);
     case 'repoImport':
       return renderRepoImport(sch, parent, key);
     case 'techs':
@@ -911,6 +1223,175 @@ function renderColor(sch, parent, key) {
     el('label', { for: fid }, t(sch.label)),
     el('div', { class: 'color-row' }, picker, input),
     sch.help ? el('small', { class: 'help' }, t(sch.help)) : null
+  );
+}
+
+// Onglets d'un formulaire long. L'onglet ouvert est retenu pour chaque élément.
+const openTabs = new Map();
+function renderTabs(tabs, obj, path) {
+  const active = openTabs.get(path) || 0;
+  const panels = tabs.map(([, fields], i) =>
+    el(
+      'div',
+      { class: 'stack', role: 'tabpanel', id: id(), hidden: i !== active },
+      fields.map(([k, s]) => renderNode(s, obj, k, `${path}.${k}`))
+    )
+  );
+  const buttons = tabs.map(([label], i) =>
+    el(
+      'button',
+      {
+        type: 'button',
+        role: 'tab',
+        id: id(),
+        class: 'tab',
+        'aria-selected': String(i === active),
+        'aria-controls': panels[i].id,
+        tabindex: i === active ? 0 : -1,
+        onclick: () => show(i),
+        onkeydown: (e) => {
+          const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          const next = (i + step + tabs.length) % tabs.length;
+          show(next);
+          buttons[next].focus();
+        }
+      },
+      t(label)
+    )
+  );
+  panels.forEach((panel, i) => panel.setAttribute('aria-labelledby', buttons[i].id));
+  function show(index) {
+    openTabs.set(path, index);
+    buttons.forEach((button, i) => {
+      button.setAttribute('aria-selected', String(i === index));
+      button.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = i !== index;
+    });
+  }
+  return [el('div', { class: 'tabs', role: 'tablist' }, buttons), ...panels];
+}
+// Pastille sur les onglets qui contiennent une alerte, visible même quand ils sont fermés.
+function markTabs() {
+  for (const tab of $editor.querySelectorAll('.tab')) {
+    const panel = document.getElementById(tab.getAttribute('aria-controls'));
+    tab.classList.toggle('has-warning', Boolean(panel?.querySelector('.warning:not([hidden])')));
+  }
+}
+
+// Choix illustré : un petit schéma par option. Chaque forme : [x, y, largeur, hauteur, rôle, arrondi].
+function sketch(shapes, radius = 2.5) {
+  const rects = shapes.map(
+    ([x, y, w, h, role = 'block', r]) =>
+      `<rect class="sk-${role}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${role === 'photo' ? w / 2 : (r ?? (role === 'block' ? radius : 1.2))}"/>`
+  );
+  const node = el('span', { class: 'sketch', 'aria-hidden': 'true' });
+  node.innerHTML = `<svg viewBox="0 0 60 40">${rects.join('')}</svg>`;
+  return node;
+}
+function renderChoices(sch, parent, key) {
+  const values = sch.options.map(([value]) => value);
+  const now = values.includes(parent[key]) ? parent[key] : sch.fallback || values[0];
+  const name = id();
+  return el(
+    'fieldset',
+    { class: 'choice-field' },
+    el('legend', {}, t(sch.label)),
+    sch.help ? el('small', { class: 'help' }, t(sch.help)) : null,
+    el(
+      'div',
+      { class: 'choice-grid' },
+      sch.options.map(([value, label, shapes, radius]) =>
+        el(
+          'label',
+          { class: 'theme-option' },
+          el('input', {
+            type: 'radio',
+            name,
+            value,
+            checked: value === now,
+            onchange: () => {
+              parent[key] = value;
+              markDirty();
+            }
+          }),
+          sketch(shapes, radius),
+          el('span', { class: 'theme-name' }, t(label))
+        )
+      )
+    )
+  );
+}
+
+// Ordre des sections de la page, et celles à masquer (même liste que SECTIONS dans src/layout.js).
+const PAGE_SECTIONS = { projets: 'Projets', parcours: 'Parcours', competences: 'Compétences' };
+function renderSectionOrder(sch, layout) {
+  const ids = Object.keys(PAGE_SECTIONS);
+  const saved = Array.isArray(layout.order) ? layout.order : [];
+  const order = [...new Set([...saved, ...ids])].filter((section) => ids.includes(section));
+  const hidden = new Set(Array.isArray(layout.hidden) ? layout.hidden : []);
+  const move = (from, to) => {
+    order.splice(to, 0, ...order.splice(from, 1));
+    layout.order = order;
+    markDirty();
+    render();
+  };
+  const rows = order.map((section, i) => {
+    const input = el('input', {
+      type: 'checkbox',
+      role: 'switch',
+      id: id(),
+      checked: !hidden.has(section),
+      onchange: () => {
+        if (input.checked) hidden.delete(section);
+        else hidden.add(section);
+        layout.hidden = [...hidden];
+        markDirty();
+      }
+    });
+    const handle = dragHandle();
+    const row = el(
+      'div',
+      { class: 'list-item flat section-row' },
+      handle,
+      el('div', { class: 'field check' }, input, el('label', { for: input.id }, t(PAGE_SECTIONS[section]))),
+      el(
+        'span',
+        { class: 'item-tools' },
+        iconButton('Monter', '↑', () => move(i, i - 1), i === 0),
+        iconButton('Descendre', '↓', () => move(i, i + 1), i === order.length - 1)
+      )
+    );
+    sortable(handle, row, () => rows, move);
+    return row;
+  });
+  return el(
+    'fieldset',
+    { class: 'list' },
+    el('legend', {}, t(sch.label)),
+    sch.help ? el('small', { class: 'help' }, t(sch.help)) : null,
+    rows
+  );
+}
+
+const dragHandle = () =>
+  el('span', { class: 'drag-handle', title: t('Glisser pour déplacer'), 'aria-hidden': 'true' }, '⠿');
+function iconButton(label, sign, onclick, disabled = false, kind = '') {
+  return el(
+    'button',
+    {
+      type: 'button',
+      class: `icon-btn ${kind}`,
+      title: t(label),
+      'aria-label': t(label),
+      disabled,
+      onclick: (e) => {
+        e.preventDefault();
+        onclick();
+      }
+    },
+    sign
   );
 }
 
@@ -1670,7 +2151,10 @@ function renderPalettes(sch, item) {
 const checks = new Set();
 let checkTimer;
 const addCheck = (run) => checks.add(run);
-const runChecks = () => checks.forEach((run) => run());
+async function runChecks() {
+  await Promise.all([...checks].map((run) => run()));
+  markTabs();
+}
 function scheduleChecks() {
   clearTimeout(checkTimer);
   checkTimer = setTimeout(runChecks, 150);
@@ -1837,13 +2321,16 @@ function renderList(sch, parent, key, path) {
   const items = arr.map((item, i) => {
     const itemPath = `${path}[${i}]`;
     const itemTitle = () => sch.title?.(arr[i], i) || t('Élément {n}', { n: i + 1 });
-    const move = (d) => {
-      const j = i + d;
-      if (j < 0 || j >= arr.length) return;
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-      swapOpen(`${path}[${i}]`, `${path}[${j}]`);
-      markDirty();
-      render();
+    const move = (d) => moveItem(arr, path, i, i + d);
+    const handle = dragHandle();
+    const drag = (node) => {
+      sortable(
+        handle,
+        node,
+        () => items,
+        (from, to) => moveItem(arr, path, from, to)
+      );
+      return node;
     };
     const tools = el(
       'span',
@@ -1907,16 +2394,19 @@ function renderList(sch, parent, key, path) {
 
     if (isPrimitive) {
       const node = renderNode(sch.item, arr, i, itemPath);
-      return el(
-        'div',
-        { class: 'list-item flat' },
+      return drag(
         el(
           'div',
-          { class: 'flat-head' },
-          el('span', { class: 'item-title' }, sch.title ? sch.title(item, i) : `#${i + 1}`),
-          tools
-        ),
-        node
+          { class: 'list-item flat' },
+          el(
+            'div',
+            { class: 'flat-head' },
+            handle,
+            el('span', { class: 'item-title' }, sch.title ? sch.title(item, i) : `#${i + 1}`),
+            tools
+          ),
+          node
+        )
       );
     }
 
@@ -1927,7 +2417,7 @@ function renderList(sch, parent, key, path) {
     });
     const title = el('span', { class: 'item-title' }, itemTitle());
     details.append(
-      el('summary', {}, title, tools),
+      el('summary', {}, handle, title, tools),
       el('div', { class: 'item-body' }, renderNode(sch.item, arr, i, itemPath))
     );
     // « change » aussi : une case à cocher n'est prise en compte qu'à ce moment-là.
@@ -1936,7 +2426,7 @@ function renderList(sch, parent, key, path) {
         title.textContent = itemTitle();
       });
     }
-    return details;
+    return drag(details);
   });
 
   const add = el(
@@ -1958,13 +2448,18 @@ function renderList(sch, parent, key, path) {
   return el('fieldset', { class: 'list' }, el('legend', {}, t(sch.label), count), ...items, add);
 }
 
-function swapOpen(a, b) {
-  const ha = openItems.has(a),
-    hb = openItems.has(b);
-  openItems.delete(a);
-  openItems.delete(b);
-  if (ha) openItems.add(b);
-  if (hb) openItems.add(a);
+// Déplace un élément d'une liste ; ceux qui étaient dépliés, et leur onglet, le restent.
+function moveItem(arr, path, from, to) {
+  if (to < 0 || to >= arr.length) return;
+  const states = arr.map((_, i) => [openItems.has(`${path}[${i}]`), openTabs.get(`${path}[${i}]`) || 0]);
+  for (const items of [arr, states]) items.splice(to, 0, ...items.splice(from, 1));
+  states.forEach(([open, tab], i) => {
+    if (open) openItems.add(`${path}[${i}]`);
+    else openItems.delete(`${path}[${i}]`);
+    openTabs.set(`${path}[${i}]`, tab);
+  });
+  markDirty();
+  render();
 }
 
 // ---------- Actions ----------
@@ -1973,14 +2468,16 @@ async function save() {
   setStatus('Enregistrement…');
   dropUnusedDescriptions();
   const sentEdits = edits;
+  const sent = JSON.stringify(content);
   try {
     // On garde le même objet : les champs du formulaire y sont liés. Le remplacer par
     // la réponse du serveur ferait perdre en silence toutes les modifications suivantes.
     await api('/content', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'X-Content-Revision': revision },
-      body: JSON.stringify(content)
+      body: sent
     });
+    savedContent = sent;
     if (edits === sentEdits) {
       markClean();
       setStatus('Enregistré ✓ — la page publique est à jour', 'ok');
@@ -2216,6 +2713,8 @@ document.title = pageTitle();
 try {
   content = await api('/content');
   render();
+  savedContent = JSON.stringify(content);
+  history.start();
   setStatus('Tout est enregistré', 'ok');
   preview.start();
 } catch (err) {

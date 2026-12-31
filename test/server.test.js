@@ -493,6 +493,29 @@ test('projet masqué, aperçu, descriptions d’images et historique', async () 
   assert.equal((await fetch(`${BASE + ADMIN}/api/history`)).status, 401);
 });
 
+test('disposition : réglages, ordre et sections masquées sur la page publique', async () => {
+  const ajax = { cookie, 'X-Requested-With': 'folichon-admin', 'Content-Type': 'application/json' };
+  const content = await (await fetch(`${BASE + ADMIN}/api/content`, { headers: { cookie } })).json();
+  const page = async (layout) => {
+    const body = JSON.stringify({ ...content, layout });
+    assert.equal((await fetch(`${BASE + ADMIN}/api/content`, { method: 'PUT', headers: ajax, body })).status, 200);
+    const res = await fetch(BASE);
+    assert.equal(res.status, 200);
+    return res.text();
+  };
+  for (const projects of ['grid', 'mosaic', 'carousel', 'list']) {
+    const html = await page({ projects });
+    assert.match(html, new RegExp(`data-projects="${projects}"`));
+    assert.equal(/<details><summary/.test(html), projects === 'list');
+    assert.equal(/carousel-nav/.test(html), projects === 'carousel');
+  }
+  const html = await page({ order: ['competences', 'projets'], hidden: ['parcours'], heroStats: true });
+  assert.ok(html.indexOf('id="competences"') < html.indexOf('id="projets"'));
+  assert.doesNotMatch(html, /id="parcours"|href="#parcours"/);
+  assert.doesNotMatch(await page({ hidden: ['projets'] }), /id="projets"|href="#projets"|project-list/);
+  await page(undefined);
+});
+
 test('moteurs de recherche : plan du site, robots.txt et données structurées', async () => {
   const robots = await (await fetch(`${BASE}/robots.txt`)).text();
   assert.match(robots, /Sitemap: http:\/\/127\.0\.0\.1:3999\/sitemap\.xml/);

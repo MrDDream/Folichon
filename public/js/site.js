@@ -202,10 +202,23 @@ if (shareBtn && sheet) {
 // Captures des projets : un clic (ou Entrée) les ouvre en grand.
 const lightbox = document.querySelector('.lightbox');
 if (lightbox?.showModal) {
+  const count = lightbox.querySelector('.lightbox-count');
+  const steps = lightbox.querySelectorAll('[data-step]');
+  let gallery = [];
+  let position = 0;
+  const show = (index) => {
+    position = (index + gallery.length) % gallery.length;
+    large.src = gallery[position].src;
+    large.alt = gallery[position].alt;
+    count.textContent = `${position + 1} / ${gallery.length}`;
+  };
   const large = lightbox.querySelector('img');
+  // Toutes les images du projet, y compris celles que le bloc n'affiche pas.
   const open = (img) => {
-    large.src = img.currentSrc || img.src;
-    large.alt = img.alt;
+    const media = img.closest('.project-media');
+    gallery = JSON.parse(media.dataset.gallery);
+    show([...media.querySelectorAll('img')].indexOf(img));
+    for (const node of [count, ...steps]) node.hidden = gallery.length < 2;
     lightbox.showModal();
   };
   document.querySelectorAll('.project-media img').forEach((img) => {
@@ -223,8 +236,77 @@ if (lightbox?.showModal) {
       open(img);
     });
   });
-  // Un clic n'importe où referme ; Échap est géré par le navigateur.
-  lightbox.addEventListener('click', () => lightbox.close());
+  // Un clic hors des flèches referme ; Échap est géré par le navigateur.
+  lightbox.addEventListener('click', (e) => {
+    const step = e.target.closest('[data-step]');
+    if (step) show(position + Number(step.dataset.step));
+    else lightbox.close();
+  });
+  lightbox.addEventListener('keydown', (e) => {
+    if (gallery.length < 2 || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    show(position + (e.key === 'ArrowLeft' ? -1 : 1));
+  });
+  // Glissement au doigt.
+  let startX = null;
+  lightbox.addEventListener('touchstart', (e) => (startX = e.touches.length === 1 ? e.touches[0].clientX : null), {
+    passive: true
+  });
+  lightbox.addEventListener('touchend', (e) => {
+    const moved = startX === null ? 0 : e.changedTouches[0].clientX - startX;
+    if (gallery.length < 2 || Math.abs(moved) < 50) return;
+    e.preventDefault(); // sinon le doigt levé compterait comme un clic, qui referme
+    show(position + (moved > 0 ? -1 : 1));
+  });
+}
+
+// Carrousel de projets : flèches, qui s'effacent aux deux bouts.
+const carousel = document.querySelector('[data-projects="carousel"] .project-list');
+const arrows = document.querySelector('.carousel-nav');
+if (carousel && arrows) {
+  const refresh = () => {
+    const max = carousel.scrollWidth - carousel.clientWidth;
+    arrows.hidden = max < 4;
+    const [previous, next] = arrows.children;
+    previous.disabled = carousel.scrollLeft < 4;
+    next.disabled = carousel.scrollLeft > max - 4;
+  };
+  arrows.addEventListener('click', (e) => {
+    const step = Number(e.target.closest('[data-step]')?.dataset.step || 0);
+    const width = carousel.firstElementChild.getBoundingClientRect().width + 20;
+    carousel.scrollBy({ left: step * width, behavior: 'smooth' });
+  });
+  carousel.addEventListener('scroll', refresh, { passive: true });
+  new ResizeObserver(refresh).observe(carousel);
+}
+
+// Projet visé par un lien : montré dans le carrousel, déplié dans la liste.
+function showProject(section) {
+  const fold = section?.querySelector(':scope > details');
+  if (fold) fold.open = true;
+  if (carousel?.contains(section)) carousel.scrollTo({ left: section.offsetLeft - carousel.offsetLeft });
+}
+if (location.hash.startsWith('#projet-')) showProject(document.getElementById(location.hash.slice(1)));
+
+// Apparition en fondu des blocs situés plus bas que l'écran. Sans JavaScript, ou si le système
+// demande moins d'animations, tout est visible d'emblée.
+if ('reveal' in document.documentElement.dataset && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        target.classList.add('is-in');
+        observer.unobserve(target);
+        setTimeout(() => target.classList.remove('to-reveal', 'is-in'), 800);
+      }
+    },
+    { rootMargin: '0px 0px -6% 0px' }
+  );
+  document.querySelectorAll('.project, .mini, .card, .contact').forEach((block) => {
+    if (block.getBoundingClientRect().top < innerHeight) return;
+    block.classList.add('to-reveal');
+    observer.observe(block);
+  });
 }
 
 // Bouton e-mail : l'adresse est stockée inversée et en base64 (voir hideEmail côté serveur).
@@ -243,5 +325,6 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   if (a.closest('.sidenav')) replay(a.parentElement, 'is-pinged', 700);
   history.pushState(null, '', a.hash);
+  showProject(section);
   scrollToSection(section, () => replay(section, 'is-arrived', 1300));
 });

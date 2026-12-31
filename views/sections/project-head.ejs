@@ -1,0 +1,3 @@
+    <% const logo = h.safeUrl(pr.logo); %>
+    <h3 class="display<%= logo ? ' has-logo' : '' %>"><% if (logo) { %><img class="project-logo" src="<%= logo %>" width="64" height="64" alt="" decoding="async"><% } %><%= pr.name %></h3>
+    <% if (pr.tagline) { %><p class="tagline"><%= pr.tagline %></p><% } %>

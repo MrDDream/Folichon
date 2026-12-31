@@ -16,7 +16,7 @@
   --c-sublabel: light-dark(#6F685C, #9A9284);
   --c-card-dark: light-dark(#141210, #F3EEE4);
   --f-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
-  --r-xl: 0; --r-lg: 0; --r-md: 0; --r-sm: 0; --r-pill: 0;
+  --r-xl: 0; --r-lg: 0; --r-md: 0; --r-sm: 0; --r-pill: 0; --r-photo: 0;
 }
 :root[data-style="magazine"] main.wrap { gap: 0; }
 :root[data-style="magazine"] :is(.hero-card, .card, .contact, .mini, .project) { background: transparent; box-shadow: none; }
@@ -26,9 +26,9 @@
 :root[data-style="magazine"] .hero-kicker, :root[data-style="magazine"] .kicker { text-transform: uppercase; letter-spacing: .18em; font-size: 12px; color: var(--c-ink); }
 :root[data-style="magazine"] .hero-desc { max-width: 620px; font-size: 18px; }
 :root[data-style="magazine"] .hero-desc::first-letter { float: left; font-family: var(--f-display); font-size: 4.2em; line-height: .8; padding: 6px 10px 0 0; color: var(--accent-text); }
-:root[data-style="magazine"] .hero-photo { flex-basis: 260px; padding: 0; border-radius: 0; box-shadow: none; filter: grayscale(1) contrast(1.1); }
+:root[data-style="magazine"] .hero-photo { flex-basis: 260px; padding: 0; border-radius: var(--r-photo); box-shadow: none; filter: grayscale(1) contrast(1.1); }
 :root[data-style="magazine"] .hero-photo::before { display: none; }
-:root[data-style="magazine"] .hero-photo img { border-radius: 0; border: 0; }
+:root[data-style="magazine"] .hero-photo img { border-radius: var(--r-photo); border: 0; }
 :root[data-style="magazine"] .btn { min-height: 44px; border: 1px solid var(--c-ink); }
 :root[data-style="magazine"] .btn-soft { background: transparent; }
 :root[data-style="magazine"] .stats { gap: 0; padding: 20px 0; border-bottom: 1px solid var(--c-ink); }

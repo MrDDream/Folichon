@@ -16,6 +16,7 @@ import { updateInfo } from './version.js';
 import { downloadImage, fetchRepo, isSvg, RepoError, svgToPng } from './repo.js';
 import { createZip, readZip, ZipError } from './zip.js';
 import * as helpers from './helpers.js';
+import { sectionGroups, siteLayout } from './layout.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -148,7 +149,8 @@ function pageData(req, content) {
   const pageUrl = `${siteUrl(req)}/`;
   return {
     c: content,
-    h: helpers,
+    h: { ...helpers, sectionGroups },
+    layout: siteLayout(content),
     imageSize,
     pageUrl,
     jsonLd: structuredData(content, pageUrl),

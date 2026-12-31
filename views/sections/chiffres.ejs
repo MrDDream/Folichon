@@ -1,0 +1,9 @@
+    <% if (h.list(c.stats).length) { %>
+    <div class="stats">
+      <% h.list(c.stats).forEach(s => { %>
+      <div class="stat" style="background: <%= h.color(s.bg, accent) %>; color: <%= h.color(s.text, '#FFFFFF') %>">
+        <span class="stat-value display"><%= s.value %></span><span><%= s.label %></span>
+      </div>
+      <% }) %>
+    </div>
+    <% } %>

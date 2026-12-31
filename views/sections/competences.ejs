@@ -1,0 +1,19 @@
+    <section id="competences" class="card card-dark" aria-labelledby="titre-competences">
+      <div class="section-head" style="padding: 0">
+        <div>
+          <p class="kicker mono"><%= c.skillsSection?.kicker %></p>
+          <h2 id="titre-competences" class="card-title display"><%= c.skillsSection?.title %></h2>
+        </div>
+      </div>
+      <% h.list(c.skills).forEach(g => { %>
+      <div class="skill-group">
+        <p><%= g.group %></p>
+        <div class="skills-list">
+          <% h.list(g.items).filter(Boolean).forEach(it => { %><span class="skill" style="background: <%= h.color(g.bg, '#C9BCFF') %>; color: <%= h.color(g.text, '#15131F') %>"><%= it %></span><% }) %>
+        </div>
+      </div>
+      <% }) %>
+      <% if (c.languages?.value) { %>
+      <div class="languages"><p><%= c.languages.label || L.languages %></p><p><%= c.languages.value %></p></div>
+      <% } %>
+    </section>

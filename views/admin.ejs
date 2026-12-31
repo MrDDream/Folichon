@@ -19,12 +19,16 @@
     <div class="actions">
       <%- include('partials/admin-controls', { cls: 'hide-sm' }) %>
       <a class="btn btn-quiet hide-sm" href="/" target="_blank" rel="noopener" data-i18n>Voir le site ↗</a>
+      <button type="button" class="icon-btn hide-sm" data-undo disabled data-i18n-label="Annuler" data-i18n-title="Annuler (Ctrl + Z)" title="Annuler (Ctrl + Z)" aria-label="Annuler">↶</button>
+      <button type="button" class="icon-btn hide-sm" data-redo disabled data-i18n-label="Rétablir" data-i18n-title="Rétablir (Ctrl + Maj + Z)" title="Rétablir (Ctrl + Maj + Z)" aria-label="Rétablir">↷</button>
       <button type="button" class="btn btn-quiet" id="preview-toggle" aria-pressed="false" aria-controls="preview" data-i18n-label="Aperçu" aria-label="Aperçu"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="hide-sm" data-i18n>Aperçu</span></button>
       <details class="menu" id="menu">
         <summary class="btn btn-quiet" data-i18n-label="Plus d'actions" data-i18n-title="Plus d'actions">⋯</summary>
         <div class="menu-list">
           <div class="menu-row show-sm"><%- include('partials/admin-controls', { cls: '' }) %></div>
           <a class="show-sm" href="/" target="_blank" rel="noopener" data-i18n>Voir le site ↗</a>
+          <button type="button" class="show-sm" data-undo disabled data-i18n>Annuler</button>
+          <button type="button" class="show-sm" data-redo disabled data-i18n>Rétablir</button>
           <button type="button" id="open-history" data-i18n>Versions précédentes…</button>
           <button type="button" id="lighten" data-i18n>Alléger les images</button>
           <button type="button" id="export" data-i18n>Exporter (contenu et images)</button>
@@ -44,7 +48,15 @@
   <nav class="sidenav" id="sidenav" data-i18n-label="Sections"></nav>
   <main id="editor" class="editor"></main>
   <aside id="preview" class="preview" data-i18n-label="Aperçu de la page" aria-label="Aperçu de la page" hidden>
-    <iframe sandbox="allow-same-origin" data-i18n-title="Aperçu de la page" title="Aperçu de la page"></iframe>
+    <div class="preview-bar">
+      <div class="lang-switch">
+        <button type="button" data-device="desktop" aria-pressed="true" data-i18n>Ordinateur</button>
+        <button type="button" data-device="phone" aria-pressed="false" data-i18n>Téléphone</button>
+      </div>
+    </div>
+    <div class="preview-stage">
+      <iframe sandbox="allow-same-origin" data-i18n-title="Aperçu de la page" title="Aperçu de la page"></iframe>
+    </div>
     <p class="preview-error warning" role="status" hidden></p>
   </aside>
 </div>

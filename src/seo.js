@@ -1,14 +1,20 @@
 // Ce que la page publique montre, et sa description pour les moteurs de recherche.
 import { list, projectStack, safeUrl, siteText, text } from './helpers.js';
 
+import { siteLayout } from './layout.js';
+
 const isShown = (item) => item?.hidden !== true;
 
-// Contenu public : sans les projets masqués, dont rien ne doit paraître dans la page.
+// Contenu public : sans les projets ni les sections masqués, dont rien ne doit paraître.
 export function visibleContent(content) {
+  const { sections } = siteLayout(content);
+  const shown = (section, items) => (sections.includes(section) ? list(items) : []);
   return {
     ...content,
-    projects: list(content.projects).filter(isShown),
-    miniProjects: list(content.miniProjects).filter(isShown)
+    projects: shown('projets', content.projects).filter(isShown),
+    miniProjects: shown('projets', content.miniProjects).filter(isShown),
+    timeline: shown('parcours', content.timeline),
+    skills: shown('competences', content.skills)
   };
 }
 

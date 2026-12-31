@@ -13,7 +13,7 @@
   // width/height lus dans le fichier : la place de l'image est réservée avant son chargement.
   const dims = (src) => { const size = imageSize(src); return size ? ` width="${size.width}" height="${size.height}"` : ''; };
 %><!doctype html>
-<html lang="<%= c.site?.lang || 'fr' %>" data-style="<%= h.siteTheme(c.site?.theme) %>">
+<html lang="<%= c.site?.lang || 'fr' %>" data-style="<%= h.siteTheme(c.site?.theme) %>" data-radius="<%= layout.radius %>" data-density="<%= layout.density %>" data-menu="<%= layout.menu %>" data-hero="<%= layout.hero %>" data-projects="<%= layout.projects %>"<% if (layout.reveal) { %> data-reveal<% } %>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -37,6 +37,7 @@
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v=<%= assetVersion %>">
 <% const pageStyle = h.siteTheme(c.site?.theme); if (pageStyle !== h.siteThemes[0]) { %><link rel="stylesheet" href="/assets/css/themes/<%= pageStyle %>.css?v=<%= assetVersion %>"><% } %>
+<link rel="stylesheet" href="/assets/css/layout.css?v=<%= assetVersion %>">
 <script src="/assets/js/theme.js?v=<%= assetVersion %>"></script>
 <style>:root{--accent:<%= accent %>}
 <%- h.fontCss(c.site) %></style>
@@ -45,9 +46,7 @@
 
 <% const menu = [
   ['accueil', nav.home || L.home],
-  ['projets', nav.projects || L.projects],
-  ['parcours', nav.timeline || L.timeline],
-  ['competences', nav.skills || L.skills],
+  ...layout.sections.map((id) => [id, { projets: nav.projects || L.projects, parcours: nav.timeline || L.timeline, competences: nav.skills || L.skills }[id]]),
   ['contact', nav.contact || L.contact]
 ];
   // Une ancre par grand projet, pour le sous-menu (#projet-papote…), sans doublon.
@@ -93,9 +92,11 @@
           <% if (p.intro) { %><p class="hero-desc"><%= p.intro %></p><% } %>
         </div>
         <div class="row">
+          <% if (layout.sections.includes('projets')) { %>
           <a class="btn btn-lg btn-primary" href="#projets"><%= p.primaryButton || L.seeProjects %>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
           </a>
+          <% } %>
           <% if (h.safeUrl(p.cvUrl)) { %>
           <a class="btn btn-lg btn-soft" href="<%= h.safeUrl(p.cvUrl) %>" download>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
@@ -107,6 +108,7 @@
       <% if (photo) { %>
       <div class="hero-photo"><img src="<%= photo %>"<%- dims(photo) %> alt="<%= h.fill(L.photoOf, { name: p.name }) %>" decoding="async"></div>
       <% } %>
+      <% if (layout.heroStats) { %><%- include('sections/chiffres', { accent }) %><% } %>
       <% if (socials.length) { %>
       <nav class="socials" aria-label="<%= L.socials %>">
         <span class="socials-label mono"><%= p.socialsLabel || L.findMe %></span>
@@ -117,139 +119,18 @@
       <% } %>
     </div>
 
-    <% if (h.list(c.stats).length) { %>
-    <div class="stats">
-      <% h.list(c.stats).forEach(s => { %>
-      <div class="stat" style="background: <%= h.color(s.bg, accent) %>; color: <%= h.color(s.text, '#FFFFFF') %>">
-        <span class="stat-value display"><%= s.value %></span><span><%= s.label %></span>
-      </div>
-      <% }) %>
-    </div>
-    <% } %>
+    <% if (!layout.heroStats) { %><%- include('sections/chiffres', { accent }) %><% } %>
   </section>
 
-  <section id="projets" class="projects" aria-labelledby="titre-projets">
-    <% const ps = c.projectsSection || {}; %>
-    <div class="section-head">
-      <div>
-        <p class="kicker mono"><%= ps.kicker %></p>
-        <h2 id="titre-projets" class="section-title display"><%= ps.title %></h2>
-      </div>
-      <% if (h.safeUrl(ps.linkUrl)) { %><a class="btn btn-white" href="<%= h.safeUrl(ps.linkUrl) %>" target="_blank" rel="noopener"><%= ps.linkLabel %></a><% } %>
-    </div>
-
-    <div class="project-list">
-    <% h.list(c.projects).forEach((pr, pi) => {
-      const t = pr.theme || {};
-      const m = pr.media || {};
-      const imgs = h.list(m.images).map(h.safeUrl).filter(Boolean);
-      const alt = (src, fallback) => h.imageAlt(m, src, fallback);
-      const left = pr.imageSide === 'left';
-      const style = [
-        `--bg:${h.color(t.bg, '#FFFFFF')}`, `--ink:${h.color(t.ink, '#15131F')}`, `--text:${h.color(t.text, '#4A4659')}`,
-        `--slogan:${h.color(t.slogan, h.color(t.ink, '#15131F'))}`, `--accent:${h.color(t.accent, accent)}`,
-        `--on-accent:${h.color(t.onAccent, '#FFFFFF')}`, `--surface:${h.color(t.surface, '#FFFFFF')}`
-      ].join(';');
-    %>
-    <article id="<%= projectIds[pi] %>" data-slug="<%= projectIds[pi].replace(/^projet-/, '') %>" class="project<%= left ? ' media-left' : '' %>"<% if (pr.hidden === true) { %> data-draft<% } %> style="<%= style %>">
-      <div class="project-text">
-        <% const plats = h.projectPlatforms(pr.platforms); if (plats.length) { %>
-        <ul class="platforms" aria-label="<%= L.platforms %>"><% plats.forEach(p => { %><li class="platform"><img src="<%= p.icon %>" width="16" height="16" alt="" loading="lazy" decoding="async"><%= p.name %></li><% }) %></ul>
-        <% } %>
-        <% const logo = h.safeUrl(pr.logo); %>
-        <h3 class="display<%= logo ? ' has-logo' : '' %>"><% if (logo) { %><img class="project-logo" src="<%= logo %>" width="64" height="64" alt="" decoding="async"><% } %><%= pr.name %></h3>
-        <% if (pr.tagline) { %><p class="tagline"><%= pr.tagline %></p><% } %>
-        <% if (pr.description) { %><p class="desc"><%= pr.description %></p><% } %>
-        <% if (h.list(pr.bullets).filter(Boolean).length) { %>
-        <ul><% h.list(pr.bullets).filter(Boolean).forEach(b => { %><li><%= b %></li><% }) %></ul>
-        <% } %>
-        <% const stack = h.projectStack(pr.stack); if (stack.length) { %>
-        <div class="chips"><% stack.forEach(s => { %><span class="chip mono<%= s.icon ? ' has-logo' : '' %>"><% if (s.icon) { %><img src="<%= s.icon %>" width="14" height="14" alt="" loading="lazy" decoding="async"><% } %><%= s.name %></span><% }) %></div>
-        <% } %>
-        <div class="row">
-          <% if (h.safeUrl(pr.codeUrl)) { %><a class="btn btn-accent" href="<%= h.safeUrl(pr.codeUrl) %>" target="_blank" rel="noopener"><%= L.viewCode %></a><% } %>
-          <% if (h.safeUrl(pr.siteUrl)) { %><a class="btn btn-surface" href="<%= h.safeUrl(pr.siteUrl) %>" target="_blank" rel="noopener"><%= L.projectSite %></a><% } %>
-        </div>
-      </div>
-      <% if (imgs.length) { %>
-        <% if (m.type === 'browser') { %>
-        <div class="project-media media-browser">
-          <div class="browser">
-            <div class="browser-bar"><span class="dots"><span></span><span></span><span></span></span><% if (m.browserUrl) { %><span class="browser-url mono"><%= m.browserUrl %></span><% } %></div>
-            <img src="<%= imgs[0] %>"<%- dims(imgs[0]) %> alt="<%= alt(imgs[0], h.fill(L.screenshot, { name: pr.name })) %>" loading="lazy" decoding="async">
-          </div>
-        </div>
-        <% } else if (m.type === 'wide') { %>
-        <div class="project-media media-wide"><img src="<%= imgs[0] %>"<%- dims(imgs[0]) %> alt="<%= alt(imgs[0], h.fill(L.screenshots, { name: pr.name })) %>" loading="lazy" decoding="async"></div>
-        <% } else { %>
-        <div class="project-media media-phones<%= m.framed ? ' is-framed' : '' %>">
-          <% imgs.slice(0, 2).forEach((src, i) => { %><img src="<%= src %>"<%- dims(src) %> alt="<%= alt(src, h.fill(L.screen, { name: pr.name, n: i + 1 })) %>" loading="lazy" decoding="async"><% }) %>
-        </div>
-        <% } %>
-      <% } %>
-    </article>
-    <% }) %>
-    </div>
-
-    <% if (h.list(c.miniProjects).length) { %>
-    <div class="minis">
-      <% h.list(c.miniProjects).forEach(mp => {
-        const style = `--bg:${h.color(mp.bg, '#FFFFFF')};--ink:${h.color(mp.ink, '#15131F')};--text:${h.color(mp.text, '#4A4659')};--icon:${h.color(mp.iconColor, accent)}`;
-        const url = h.safeUrl(mp.url);
-      %>
-      <<%= url ? 'a' : 'div' %> class="mini"<% if (mp.hidden === true) { %> data-draft<% } %><% if (url) { %> href="<%= url %>" target="_blank" rel="noopener"<% } %> style="<%= style %>">
-        <span class="mini-icon"><%- h.icon(mp.icon) %></span>
-        <span class="mini-name display"><%= mp.name %><%= url ? ' ↗' : '' %></span>
-        <span class="mini-desc"><%= mp.description %></span>
-        <% if (mp.stack) { %><span class="mini-stack mono"><%= mp.stack %></span><% } %>
-      </<%= url ? 'a' : 'div' %>>
-      <% }) %>
-    </div>
-    <% } %>
-  </section>
-
-  <div class="duo">
-    <section id="parcours" class="card card-white" aria-labelledby="titre-parcours">
-      <div class="section-head" style="padding: 0">
-        <div>
-          <p class="kicker mono"><%= c.timelineSection?.kicker %></p>
-          <h2 id="titre-parcours" class="card-title display"><%= c.timelineSection?.title %></h2>
-        </div>
-      </div>
-      <ol class="timeline">
-        <% h.list(c.timeline).forEach(t => { %>
-        <li>
-          <span class="dot" style="<%= h.color(t.dot) ? `--dot:${h.color(t.dot)}` : '' %>"></span>
-          <% if (t.period) { %><span class="t-period mono"><%= t.period %></span><% } %>
-          <span class="t-title display"><%= t.title %></span>
-          <% if (t.org) { %><span class="t-org"><%= t.org %></span><% } %>
-          <% const tasks = h.bulletLines(t.description); %>
-          <% if (tasks.length) { %><ul class="t-tasks"><% tasks.forEach(task => { %><li><%= task %></li><% }) %></ul><% } %>
-        </li>
-        <% }) %>
-      </ol>
-    </section>
-
-    <section id="competences" class="card card-dark" aria-labelledby="titre-competences">
-      <div class="section-head" style="padding: 0">
-        <div>
-          <p class="kicker mono"><%= c.skillsSection?.kicker %></p>
-          <h2 id="titre-competences" class="card-title display"><%= c.skillsSection?.title %></h2>
-        </div>
-      </div>
-      <% h.list(c.skills).forEach(g => { %>
-      <div class="skill-group">
-        <p><%= g.group %></p>
-        <div class="skills-list">
-          <% h.list(g.items).filter(Boolean).forEach(it => { %><span class="skill" style="background: <%= h.color(g.bg, '#C9BCFF') %>; color: <%= h.color(g.text, '#15131F') %>"><%= it %></span><% }) %>
-        </div>
-      </div>
-      <% }) %>
-      <% if (c.languages?.value) { %>
-      <div class="languages"><p><%= c.languages.label || L.languages %></p><p><%= c.languages.value %></p></div>
-      <% } %>
-    </section>
+  <%# Projets, Parcours et Compétences, dans l'ordre choisi (views/sections/). %>
+  <% const sectionData = { L, accent, dims, projectIds };
+    h.sectionGroups(layout.sections).forEach((ids) => { %>
+  <% if (ids[0] === 'projets') { %><%- include('sections/projets', sectionData) %><% } else { %>
+  <div class="duo<%= ids.length > 1 && layout.duo ? ' is-split' : '' %>">
+    <% ids.forEach((id) => { %><%- include(`sections/${id}`, sectionData) %><% }) %>
   </div>
+  <% } %>
+  <% }) %>
 
   <% const ct = c.contact || {}; const mail = h.text(ct.email).trim(); %>
   <section id="contact" class="contact" aria-labelledby="titre-contact">
@@ -302,6 +183,9 @@
 <%# Capture agrandie : remplie par site.js au clic sur une image de projet. %>
 <dialog class="lightbox" aria-label="<%= L.imageViewer %>" data-enlarge="<%= L.enlarge %>">
   <img alt="">
+  <button type="button" class="lightbox-step" data-step="-1" aria-label="<%= L.previous %>">←</button>
+  <button type="button" class="lightbox-step" data-step="1" aria-label="<%= L.next %>">→</button>
+  <p class="lightbox-count mono" aria-live="polite"></p>
   <button type="button" class="share-close" aria-label="<%= L.close %>">
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>

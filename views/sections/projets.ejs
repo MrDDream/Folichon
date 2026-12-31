@@ -1,0 +1,89 @@
+  <section id="projets" class="projects" aria-labelledby="titre-projets">
+    <% const ps = c.projectsSection || {}; %>
+    <div class="section-head">
+      <div>
+        <p class="kicker mono"><%= ps.kicker %></p>
+        <h2 id="titre-projets" class="section-title display"><%= ps.title %></h2>
+      </div>
+      <div class="row">
+      <% if (layout.projects === 'carousel') { %><%# Affichées par site.js : sans lui, la liste défile au doigt ou à la molette. %>
+      <span class="carousel-nav" hidden>
+        <button type="button" class="btn btn-white" data-step="-1" aria-label="<%= L.previous %>">←</button>
+        <button type="button" class="btn btn-white" data-step="1" aria-label="<%= L.next %>">→</button>
+      </span><% } %>
+      <% if (h.safeUrl(ps.linkUrl)) { %><a class="btn btn-white" href="<%= h.safeUrl(ps.linkUrl) %>" target="_blank" rel="noopener"><%= ps.linkLabel %></a><% } %>
+      </div>
+    </div>
+
+    <div class="project-list">
+    <% h.list(c.projects).forEach((pr, pi) => {
+      const t = pr.theme || {};
+      const m = pr.media || {};
+      const imgs = h.list(m.images).map(h.safeUrl).filter(Boolean);
+      const alt = (src, fallback) => h.imageAlt(m, src, fallback);
+      const left = pr.imageSide === 'left';
+      const style = [
+        `--bg:${h.color(t.bg, '#FFFFFF')}`, `--ink:${h.color(t.ink, '#15131F')}`, `--text:${h.color(t.text, '#4A4659')}`,
+        `--slogan:${h.color(t.slogan, h.color(t.ink, '#15131F'))}`, `--accent:${h.color(t.accent, accent)}`,
+        `--on-accent:${h.color(t.onAccent, '#FFFFFF')}`, `--surface:${h.color(t.surface, '#FFFFFF')}`
+      ].join(';');
+    %>
+    <% const card = ['grid', 'carousel'].includes(layout.projects) || (layout.projects === 'mosaic' && pi > 0);
+      const fold = layout.projects === 'list';
+      const gallery = imgs.map((src, n) => ({ src, alt: alt(src, h.fill(L.screen, { name: pr.name, n: n + 1 })) })); %>
+    <article id="<%= projectIds[pi] %>" data-slug="<%= projectIds[pi].replace(/^projet-/, '') %>" class="project<%= left ? ' media-left' : '' %><%= card ? ' is-card' : '' %><%= fold ? ' is-fold' : '' %>"<% if (pr.hidden === true) { %> data-draft<% } %> style="<%= style %>">
+      <% if (fold) { %><details><summary class="project-text"><%- include('project-head', { pr }) %></summary><div class="fold-body"><% } %>
+      <div class="project-text">
+        <% const plats = h.projectPlatforms(pr.platforms); if (plats.length) { %>
+        <ul class="platforms" aria-label="<%= L.platforms %>"><% plats.forEach(p => { %><li class="platform"><img src="<%= p.icon %>" width="16" height="16" alt="" loading="lazy" decoding="async"><%= p.name %></li><% }) %></ul>
+        <% } %>
+        <% if (!fold) { %><%- include('project-head', { pr }) %><% } %>
+        <% if (pr.description) { %><p class="desc"><%= pr.description %></p><% } %>
+        <% if (h.list(pr.bullets).filter(Boolean).length) { %>
+        <ul><% h.list(pr.bullets).filter(Boolean).forEach(b => { %><li><%= b %></li><% }) %></ul>
+        <% } %>
+        <% const stack = h.projectStack(pr.stack); if (stack.length) { %>
+        <div class="chips"><% stack.forEach(s => { %><span class="chip mono<%= s.icon ? ' has-logo' : '' %>"><% if (s.icon) { %><img src="<%= s.icon %>" width="14" height="14" alt="" loading="lazy" decoding="async"><% } %><%= s.name %></span><% }) %></div>
+        <% } %>
+        <div class="row">
+          <% if (h.safeUrl(pr.codeUrl)) { %><a class="btn btn-accent" href="<%= h.safeUrl(pr.codeUrl) %>" target="_blank" rel="noopener"><%= L.viewCode %></a><% } %>
+          <% if (h.safeUrl(pr.siteUrl)) { %><a class="btn btn-surface" href="<%= h.safeUrl(pr.siteUrl) %>" target="_blank" rel="noopener"><%= L.projectSite %></a><% } %>
+        </div>
+      </div>
+      <% if (imgs.length) { %>
+        <% if (m.type === 'browser') { %>
+        <div data-gallery="<%= JSON.stringify(gallery) %>" class="project-media media-browser">
+          <div class="browser">
+            <div class="browser-bar"><span class="dots"><span></span><span></span><span></span></span><% if (m.browserUrl) { %><span class="browser-url mono"><%= m.browserUrl %></span><% } %></div>
+            <img src="<%= imgs[0] %>"<%- dims(imgs[0]) %> alt="<%= alt(imgs[0], h.fill(L.screenshot, { name: pr.name })) %>" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <% } else if (m.type === 'wide') { %>
+        <div data-gallery="<%= JSON.stringify(gallery) %>" class="project-media media-wide"><img src="<%= imgs[0] %>"<%- dims(imgs[0]) %> alt="<%= alt(imgs[0], h.fill(L.screenshots, { name: pr.name })) %>" loading="lazy" decoding="async"></div>
+        <% } else { %>
+        <div data-gallery="<%= JSON.stringify(gallery) %>" class="project-media media-phones<%= m.framed ? ' is-framed' : '' %>">
+          <% imgs.slice(0, 2).forEach((src, i) => { %><img src="<%= src %>"<%- dims(src) %> alt="<%= alt(src, h.fill(L.screen, { name: pr.name, n: i + 1 })) %>" loading="lazy" decoding="async"><% }) %>
+        </div>
+        <% } %>
+      <% } %>
+      <% if (fold) { %></div></details><% } %>
+    </article>
+    <% }) %>
+    </div>
+
+    <% if (h.list(c.miniProjects).length) { %>
+    <div class="minis">
+      <% h.list(c.miniProjects).forEach(mp => {
+        const style = `--bg:${h.color(mp.bg, '#FFFFFF')};--ink:${h.color(mp.ink, '#15131F')};--text:${h.color(mp.text, '#4A4659')};--icon:${h.color(mp.iconColor, accent)}`;
+        const url = h.safeUrl(mp.url);
+      %>
+      <<%= url ? 'a' : 'div' %> class="mini"<% if (mp.hidden === true) { %> data-draft<% } %><% if (url) { %> href="<%= url %>" target="_blank" rel="noopener"<% } %> style="<%= style %>">
+        <span class="mini-icon"><%- h.icon(mp.icon) %></span>
+        <span class="mini-name display"><%= mp.name %><%= url ? ' ↗' : '' %></span>
+        <span class="mini-desc"><%= mp.description %></span>
+        <% if (mp.stack) { %><span class="mini-stack mono"><%= mp.stack %></span><% } %>
+      </<%= url ? 'a' : 'div' %>>
+      <% }) %>
+    </div>
+    <% } %>
+  </section>

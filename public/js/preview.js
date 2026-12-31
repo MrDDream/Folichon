@@ -2,23 +2,29 @@
 // modification, dans un cadre à côté du formulaire. Rien n'est enregistré.
 
 const PAGE_WIDTH = 1200; // largeur d'écran simulée, réduite à la place disponible
+const PHONE_WIDTH = 390;
 const KEY = 'folichon-admin-preview';
 
 // load : renvoie le HTML de la page ; target : { selector, index } du bloc en cours de modification.
 export function setupPreview({ button, panel, load, target }) {
   const root = document.documentElement;
   const frame = panel.querySelector('iframe');
+  const stage = panel.querySelector('.preview-stage');
+  const devices = panel.querySelectorAll('[data-device]');
   const message = panel.querySelector('.preview-error');
   let open = false;
+  let phone = false;
   let timer;
   let request = 0;
   let head = ''; // <head> affiché : s'il change (thème, polices), le cadre est rechargé
   let shown = ''; // bloc vers lequel l'aperçu a défilé
 
   function fit() {
-    const { clientWidth: width, clientHeight: height } = panel;
-    const page = innerWidth < 860 ? width : Math.max(width, PAGE_WIDTH);
-    const scale = width / page;
+    const { clientWidth: width, clientHeight: height } = stage;
+    if (!width) return;
+    const small = innerWidth < 860;
+    const page = phone && !small ? PHONE_WIDTH : small ? width : Math.max(width, PAGE_WIDTH);
+    const scale = Math.min(1, width / page);
     frame.style.width = `${page}px`;
     frame.style.height = `${height / scale}px`;
     frame.style.transform = `scale(${scale})`;
@@ -34,6 +40,12 @@ export function setupPreview({ button, panel, load, target }) {
     const node = found[index] || found[0];
     if (!node) return;
     shown = key;
+    // Projet replié dans la liste, ou hors champ dans le carrousel.
+    const fold = node.querySelector(':scope > details');
+    if (fold) fold.open = true;
+    if (node.parentElement.matches('.project-list')) {
+      node.parentElement.scrollLeft = node.offsetLeft - node.parentElement.offsetLeft;
+    }
     frame.contentWindow.scrollTo({ top: node.getBoundingClientRect().top + frame.contentWindow.scrollY - 24 });
   }
 
@@ -60,8 +72,20 @@ export function setupPreview({ button, panel, load, target }) {
       page.documentElement.dataset.style + [...page.querySelectorAll('style, link')].map((n) => n.outerHTML);
     if (head === style && doc?.body) {
       const top = frame.contentWindow.scrollY;
-      doc.documentElement.lang = page.documentElement.lang;
+      const from = page.documentElement;
+      // Réglages posés sur <html> : langue, disposition…
+      for (const attribute of [...doc.documentElement.attributes]) {
+        if (!from.hasAttribute(attribute.name)) doc.documentElement.removeAttribute(attribute.name);
+      }
+      for (const { name, value } of from.attributes) doc.documentElement.setAttribute(name, value);
+      const list = doc.querySelector('.project-list')?.scrollLeft;
+      const unfolded = [...doc.querySelectorAll('.project')].map((p) => p.querySelector(':scope > details')?.open);
       doc.body.replaceWith(doc.adoptNode(page.body));
+      unfolded.forEach((isOpen, i) => {
+        const fold = doc.querySelectorAll('.project')[i]?.querySelector(':scope > details');
+        if (fold) fold.open = Boolean(isOpen);
+      });
+      if (list) doc.querySelector('.project-list').scrollLeft = list;
       frame.contentWindow.scrollTo({ top });
       follow();
     } else {
@@ -99,7 +123,16 @@ export function setupPreview({ button, panel, load, target }) {
   }
 
   button.addEventListener('click', () => toggle(!open));
-  new ResizeObserver(() => open && fit()).observe(panel);
+  for (const device of devices) {
+    device.addEventListener('click', () => {
+      phone = device.dataset.device === 'phone';
+      for (const other of devices) other.setAttribute('aria-pressed', String(other === device));
+      fit();
+      shown = '';
+      follow();
+    });
+  }
+  new ResizeObserver(() => open && fit()).observe(stage);
   new MutationObserver(() => {
     const page = frame.contentDocument?.documentElement;
     if (page) page.dataset.theme = root.dataset.theme;

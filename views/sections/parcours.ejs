@@ -1,0 +1,20 @@
+    <section id="parcours" class="card card-white" aria-labelledby="titre-parcours">
+      <div class="section-head" style="padding: 0">
+        <div>
+          <p class="kicker mono"><%= c.timelineSection?.kicker %></p>
+          <h2 id="titre-parcours" class="card-title display"><%= c.timelineSection?.title %></h2>
+        </div>
+      </div>
+      <ol class="timeline">
+        <% h.list(c.timeline).forEach(t => { %>
+        <li>
+          <span class="dot" style="<%= h.color(t.dot) ? `--dot:${h.color(t.dot)}` : '' %>"></span>
+          <% if (t.period) { %><span class="t-period mono"><%= t.period %></span><% } %>
+          <span class="t-title display"><%= t.title %></span>
+          <% if (t.org) { %><span class="t-org"><%= t.org %></span><% } %>
+          <% const tasks = h.bulletLines(t.description); %>
+          <% if (tasks.length) { %><ul class="t-tasks"><% tasks.forEach(task => { %><li><%= task %></li><% }) %></ul><% } %>
+        </li>
+        <% }) %>
+      </ol>
+    </section>

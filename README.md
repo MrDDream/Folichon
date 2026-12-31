@@ -48,6 +48,7 @@ Folichon is a single page that tells your story (who you are, what you build, wh
 | 🔐 **Secured**                    | Admin at a secret address, password **and** two-factor authentication, limited attempts, revocable sessions, strict security headers.                             |
 | 🌗 **Light and dark**             | Follows the system, with a switch on the page and in the editor.                                                                                                  |
 | 🎨 **7 themes, your fonts**       | Folichon, Magazine, Terminal, Retro, Neon, Pop or Plain CV: each changes the layout, not just the colours. Pick a font for headings and body, or upload your own. |
+| 📐 **Your layout**                | Projects one per row, in a grid, mosaic, carousel or expandable list; four introductions; menu, corners, spacing and section order to choose, in all 7 themes.    |
 | 📱 **Mobile first**               | Sticky menu, compact layout, the phone's own share sheet.                                                                                                         |
 | 🔗 **Share preview**              | Links shared on WhatsApp, LinkedIn or Discord show a card drawn like the top of your page: name, photo, headline and key figures.                                 |
 | 🌍 **French and English**         | The page and the editor speak both.                                                                                                                               |
